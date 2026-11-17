@@ -152,7 +152,12 @@ const resolveSubjects = async (organizationId: string, scope: AppraisalScope, su
   const nonAdminMemberships = await prisma.organizationMember.findMany({
     where: { organizationId, role: { not: 'ADMIN' } },
     include: {
-      user: { select: { id: true, name: true, email: true, jobTitle: true } },
+      user: {
+        select: {
+          id: true, name: true, email: true, jobTitle: true,
+          leadingTeams: { where: { organizationId }, select: { id: true } }
+        }
+      },
       primaryTeam: { select: { id: true, name: true } },
       teamMemberships: {
         include: {
@@ -163,13 +168,18 @@ const resolveSubjects = async (organizationId: string, scope: AppraisalScope, su
     orderBy: { joinedAt: 'asc' }
   });
 
+  // A person assigned as a team's lead (Team.leadUserId) is a team lead even if
+  // their organization membership role is still MEMBER.
+  const effectiveRole = (member: (typeof nonAdminMemberships)[number]) =>
+    member.role === 'MEMBER' && member.user.leadingTeams.length > 0 ? 'TEAM_LEAD' : member.role;
+
   if (scope === 'ORGANIZATION') {
     return nonAdminMemberships.map((member) => ({
       ...(buildTeamsPayloadFromMembership(member)),
       type: 'INDIVIDUAL',
       id: member.userId,
       name: member.user.name || member.user.email,
-      role: member.user.jobTitle || member.role,
+      role: member.user.jobTitle || effectiveRole(member),
       teamId: member.primaryTeamId,
       teamName: member.primaryTeam?.name || null,
       userIds: [member.userId]
@@ -191,7 +201,7 @@ const resolveSubjects = async (organizationId: string, scope: AppraisalScope, su
       type: 'INDIVIDUAL',
       id: member!.userId,
       name: member!.user.name || member!.user.email,
-      role: member!.user.jobTitle || member!.role,
+      role: member!.user.jobTitle || effectiveRole(member!),
       teamId: member!.primaryTeamId,
       teamName: member!.primaryTeam?.name || null,
       userIds: [member!.userId]
