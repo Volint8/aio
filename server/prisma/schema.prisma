@@ -121,6 +121,8 @@ model Task {
   alertTeamLead   Boolean          @default(false)
   priority        String           @default("LOW") // LOW, MEDIUM, HIGH
   dueDate         DateTime?
+  completedAt     DateTime? // When the work was finished (the day chosen when it is logged after the fact)
+  loggedAfterFact Boolean          @default(false) // Created as already done, rather than planned first
   organizationId  String
   createdByUserId String?
   assigneeId      String?

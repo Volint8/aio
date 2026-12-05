@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  compareTasks, countByStage, dayKey, dueText, goalOf, groupActive, groupOf, shortDay, stateOf, type ServerTask,
+  compareTasks, countByStage, dayKey, dueText, goalOf, groupActive, groupOf, isMine, shortDay, stateOf, type ServerTask,
 } from './taskModel';
 
 const task = (over: Partial<ServerTask>): ServerTask => ({ id: Math.random().toString(36), title: 'Task', status: 'CREATED', approvalStatus: 'NOT_SUBMITTED', ...over });
@@ -81,5 +81,15 @@ describe('words', () => {
   });
   it('sorts undated tasks last', () => {
     expect(compareTasks(task({ title: 'x' }), task({ title: 'y', dueDate: '2030-01-01T00:00:00.000Z' }))).toBeGreaterThan(0);
+  });
+});
+
+describe('isMine', () => {
+  it('keeps work I do or support and drops teammates\' work', () => {
+    expect(isMine({ assigneeId: 'me', supporterId: null }, 'me')).toBe(true);
+    expect(isMine({ assigneeId: 'ife', supporterId: 'me' }, 'me')).toBe(true);
+    expect(isMine({ assigneeId: 'ife', supporterId: null, assignee: { id: 'ife', name: null, email: '' } }, 'me')).toBe(false);
+    expect(isMine({ assigneeId: null, supporterId: null, assignee: { id: 'me', name: null, email: '' } }, 'me')).toBe(true);
+    expect(isMine({ assigneeId: 'me', supporterId: null }, undefined)).toBe(false);
   });
 });

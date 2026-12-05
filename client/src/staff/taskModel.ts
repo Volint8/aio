@@ -15,6 +15,8 @@ export type ServerTask = {
   createdAt?: string;
   updatedAt?: string;
   approvedAt?: string | null;
+  completedAt?: string | null;
+  loggedAfterFact?: boolean;
   assigneeId?: string | null;
   supporterId?: string | null;
   assignee?: { id: string; name: string | null; email: string } | null;
@@ -25,6 +27,12 @@ export type ServerTask = {
     okrKeyResult?: { id: string; title: string; okr?: { id: string; title: string } | null } | null;
   }>;
 };
+
+/** The staff app shows only work the person does or supports. The API also returns their teammates' tasks. */
+export const isMine = (task: Pick<ServerTask, 'assigneeId' | 'supporterId' | 'assignee' | 'supporter'>, userId: string | null | undefined) =>
+  Boolean(userId) && (
+    task.assigneeId === userId || task.supporterId === userId || task.assignee?.id === userId || task.supporter?.id === userId
+  );
 
 export type TaskState = 'todo' | 'progress' | 'returned' | 'hold' | 'submitted' | 'verified' | 'cancelled';
 export type Stage = 'active' | 'submitted' | 'verified';

@@ -221,6 +221,25 @@ const notifyTaskDecision = async (params: {
     }
 };
 
+/** A completion day for work logged after the fact: a real date, not in the future, and within the last year. */
+export const parseCompletionDate = (value: unknown, now = new Date()): { date: Date } | { error: string } => {
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(value)) {
+        return { error: 'Choose the day the work was done.' };
+    }
+    const date = new Date(value.length === 10 ? `${value}T12:00:00.000Z` : value);
+    if (Number.isNaN(date.getTime())) {
+        return { error: 'Choose the day the work was done.' };
+    }
+    // A day of slack covers people whose today is already tomorrow in UTC.
+    if (date.getTime() > now.getTime() + 36 * 60 * 60 * 1000) {
+        return { error: "The day the work was done can't be in the future." };
+    }
+    if (date.getTime() < now.getTime() - 366 * 24 * 60 * 60 * 1000) {
+        return { error: 'You can log work from the last 12 months.' };
+    }
+    return { date };
+};
+
 const ensureTaskIsActive = (task: { deletedAt: Date | null }) => {
     return !task.deletedAt;
 };
@@ -492,13 +511,22 @@ export const getTasks = async (req: Request, res: Response) => {
 export const createTask = async (req: Request, res: Response) => {
     try {
         const userId = (req as any).user.userId;
-        const { title, description, organizationId, assigneeId, supporterId, dueDate, priority, alertTeamLead, keyResultId, status } = req.body;
+        const { title, description, organizationId, assigneeId, supporterId, dueDate, priority, alertTeamLead, keyResultId, status, completedAt } = req.body;
         const normalizedAssigneeId = assigneeId === '' ? null : assigneeId;
         const normalizedSupporterId = supporterId === '' ? null : supporterId;
 
         if (!title || !organizationId || !normalizedAssigneeId) {
             return res.status(400).json({ error: 'Title, organization and assignee are required' });
         }
+
+        // Work logged after the fact: it is already done, so it goes straight to review with the day it was finished.
+        const loggedCompletion = completedAt !== undefined && completedAt !== null && completedAt !== ''
+            ? parseCompletionDate(completedAt)
+            : null;
+        if (loggedCompletion && 'error' in loggedCompletion) {
+            return res.status(400).json({ error: loggedCompletion.error });
+        }
+        const loggedAt = loggedCompletion ? loggedCompletion.date : null;
 
         const membership = await prisma.organizationMember.findUnique({
             where: {
@@ -561,7 +589,7 @@ export const createTask = async (req: Request, res: Response) => {
         const isDelegated = normalizedAssigneeId && normalizedAssigneeId !== userId;
         const alertTeamLeadValue = isDelegated ? true : (alertTeamLead ? true : false);
 
-        const initialStatus = status || 'TODO';
+        const initialStatus = loggedAt ? 'COMPLETED' : (status || 'TODO');
         const isReviewer = ['ADMIN', 'TEAM_LEAD'].includes(membership.role);
         let finalStatus = initialStatus;
         let finalApprovalStatus = 'NOT_SUBMITTED';
@@ -586,7 +614,10 @@ export const createTask = async (req: Request, res: Response) => {
                     priority: priority || 'LOW',
                     status: finalStatus,
                     alertTeamLead: alertTeamLeadValue,
-                    approvalStatus: finalApprovalStatus
+                    approvalStatus: finalApprovalStatus,
+                    ...(loggedAt
+                        ? { completedAt: loggedAt, loggedAfterFact: true }
+                        : finalApprovalStatus === 'PENDING' && ['IN_REVIEW', 'DONE'].includes(finalStatus) ? { completedAt: new Date() } : {})
                 }
             });
 
@@ -595,8 +626,8 @@ export const createTask = async (req: Request, res: Response) => {
                     taskId: created.id,
                     userId,
                     action: 'TASK_CREATED',
-                    description: 'Task created',
-                    metadata: { initialStatus: finalStatus }
+                    description: loggedAt ? `Logged after the fact, done on ${loggedAt.toISOString().slice(0, 10)}` : 'Task created',
+                    metadata: { initialStatus: finalStatus, ...(loggedAt ? { loggedAfterFact: true, completedAt: loggedAt.toISOString() } : {}) }
                 }
             });
 
@@ -653,6 +684,15 @@ export const createTask = async (req: Request, res: Response) => {
             priority: task?.priority,
             taskId: task?.id
         });
+
+        if (task && !isReviewer && finalStatus === 'IN_REVIEW' && finalApprovalStatus === 'PENDING') {
+            void notifyTaskPendingApproval({
+                taskId: task.id,
+                taskTitle: task.title,
+                organizationId,
+                actorUserId: userId
+            });
+        }
 
         // emit socket event for real-time updates
         try {
@@ -862,11 +902,14 @@ export const updateTask = async (req: Request, res: Response) => {
                 nextApprovalPatch.approvedById = approvedById;
                 nextApprovalPatch.approvedAt = approvedAt;
                 nextApprovalPatch.approvalNotes = null;
+                nextApprovalPatch.completedAt = task.completedAt ?? new Date();
                 if (finalStatus === 'IN_REVIEW') {
                     nextApprovalPatch.alertTeamLead = true;
                 }
             } else {
                 nextApprovalPatch.status = status;
+                // Back to open work: it isn't finished any more (a day logged after the fact is kept).
+                if (!task.loggedAfterFact) nextApprovalPatch.completedAt = null;
                 nextApprovalPatch.approvalStatus = 'NOT_SUBMITTED';
                 nextApprovalPatch.approvedById = null;
                 nextApprovalPatch.approvedAt = null;
@@ -1119,7 +1162,7 @@ export const updateTask = async (req: Request, res: Response) => {
         }
 
         if (
-            status === 'COMPLETED' &&
+            ['COMPLETED', 'DONE', 'IN_REVIEW'].includes(status) &&
             !isReviewer &&
             updatedTask?.approvalStatus === 'PENDING'
         ) {
@@ -2026,6 +2069,7 @@ export const submitWork = async (req: Request, res: Response) => {
                 data: {
                     status: 'COMPLETED',
                     approvalStatus: 'PENDING',
+                    completedAt: task.completedAt ?? now,
                     approvedById: null,
                     approvedAt: null,
                     approvalNotes: null

@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import api from '../services/api';
 import { connectSocket } from '../services/socket';
 import { StaffContext, type StaffNotification, type StaffOrg, type StaffStatus } from './staffContext';
-import { dayKey, type ServerTask } from './taskModel';
+import { dayKey, isMine, type ServerTask } from './taskModel';
+import { useAuth } from '../context/useAuth';
 
 const ORG_KEYS = ['selectedOrgId', 'selectedOrgRole', 'selectedOrgName'] as const;
 const clearSelectedOrg = () => ORG_KEYS.forEach((key) => localStorage.removeItem(key));
@@ -23,6 +24,8 @@ export default function StaffProvider({ children }: { children: ReactNode }) {
   const [toastMessage, setToastMessage] = useState('');
   const toastTimer = useRef<number | undefined>(undefined);
   const orgId = org?.id;
+  const { user } = useAuth();
+  const userId = user?.id;
 
   // Resolve the organisation: the stored one if it is still valid, otherwise the first one the person belongs to.
   useEffect(() => {
@@ -78,13 +81,14 @@ export default function StaffProvider({ children }: { children: ReactNode }) {
     if (!orgId) return;
     try {
       const res = await api.get('/tasks', { params: { organizationId: orgId } });
-      setTasks(Array.isArray(res.data) ? res.data : []);
+      const list: ServerTask[] = Array.isArray(res.data) ? res.data : [];
+      setTasks(list.filter((task) => isMine(task, userId)));
     } catch (err) {
       console.error('Failed to load tasks', err);
     } finally {
       setTasksLoaded(true);
     }
-  }, [orgId]);
+  }, [orgId, userId]);
 
   const refreshNotifications = useCallback(async () => {
     if (!orgId) return;
