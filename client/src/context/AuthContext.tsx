@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import api from "../services/api";
 import { AuthContext, type User } from "./auth-context";
+import { releasePushOnSignOut } from "../pwa/push";
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const initialToken = localStorage.getItem("token");
@@ -132,6 +133,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const logout = () => {
+    void releasePushOnSignOut(localStorage.getItem("token"));
     setUser(null);
     localStorage.removeItem("token");
     delete api.defaults.headers.common["Authorization"];

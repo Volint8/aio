@@ -19,6 +19,7 @@ export type StaffNotification = {
   type: string;
   isRead: boolean;
   createdAt: string;
+  link?: string | null;
   sender?: { name: string | null; email: string } | null;
 };
 

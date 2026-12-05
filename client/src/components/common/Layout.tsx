@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
+import DevicePushOffer from './DevicePushOffer';
+import { resolveAppLink } from '../../staff/config';
 import { useAuth } from "../../context/useAuth";
 import { useNavigate, useLocation } from "react-router-dom";
 import api from "../../services/api";
@@ -8,6 +10,7 @@ interface LayoutProps {
 }
 
 interface Notification {
+  link?: string | null;
   id: string;
   message: string;
   type: string;
@@ -585,6 +588,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                       </button>
                     </div>
                   </div>
+                  <DevicePushOffer />
                   <div className="notifications-list">
                     {notifications.length === 0 ? (
                       <div className="notification-empty">
@@ -595,19 +599,25 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
                         <div
                           key={notification.id}
                           className={`notification-item ${!notification.isRead ? "unread" : ""}`}
-                          onClick={() =>
-                            !notification.isRead &&
-                            handleMarkAsRead(notification.id)
-                          }
+                          onClick={() => {
+                            if (!notification.isRead) handleMarkAsRead(notification.id);
+                            const target = resolveAppLink(notification.link);
+                            if (target && target !== location.pathname) {
+                              setShowNotifications(false);
+                              navigate(target);
+                            }
+                          }}
                         >
                           <p className="notification-message">
                             {notification.message}
                           </p>
                           <div className="notification-meta">
                             <span className="notification-sender">
-                              {notification.sender?.name ||
-                                notification.sender?.email ||
-                                "System Record"}
+                              {notification.type?.startsWith("WEEKLY_")
+                                ? "Apraizal"
+                                : notification.sender?.name ||
+                                  notification.sender?.email ||
+                                  "System Record"}
                             </span>
                             <span className="notification-time">
                               {(() => {

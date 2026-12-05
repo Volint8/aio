@@ -2,7 +2,7 @@ import { Navigate, Outlet } from 'react-router-dom';
 import StaffProvider from './StaffProvider';
 import StaffLayout from './StaffLayout';
 import { useStaff } from './staffContext';
-import { isStaffRole } from './config';
+import { isStaffRole, staffAppEnabled } from './config';
 import './staff.css';
 
 function StaffGate() {
@@ -27,7 +27,7 @@ function StaffGate() {
     );
   }
   // Admins and team leads keep the full dashboard until their own screens are designed.
-  if (!isStaffRole(org.userRole)) return <Navigate to="/dashboard" replace />;
+  if (!isStaffRole(org.userRole) || !staffAppEnabled()) return <Navigate to="/dashboard" replace />;
 
   return (
     <StaffLayout>

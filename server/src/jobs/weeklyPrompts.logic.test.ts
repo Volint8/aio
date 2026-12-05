@@ -55,6 +55,9 @@ test('plan copy reads naturally', () => {
     link: '/tasks/plan'
   });
   assert.equal(promptCopy('PLAN', 'Tolu', { open: 1, overdue: 0, dueThisWeek: 1 }).body, "1 task is due this week. Add anything else you'll work on.");
+  assert.equal(promptCopy('PLAN', 'Tolu', { open: 4, overdue: 4, dueThisWeek: 0 }).body, "4 tasks are overdue. Add anything else you'll work on.");
+  assert.equal(promptCopy('PLAN', 'Tolu', { open: 1, overdue: 1, dueThisWeek: 0 }).body, "1 task is overdue. Add anything else you'll work on.");
+  assert.equal(promptCopy('PLAN', 'Tolu', { open: 3, overdue: 2, dueThisWeek: 1 }).body, "1 task is due this week and 2 are overdue. Add anything else you'll work on.");
   assert.equal(promptCopy('PLAN', '', { open: 0, overdue: 0, dueThisWeek: 0 }).title, 'Plan your week');
   assert.equal(promptCopy('PLAN', '', { open: 0, overdue: 0, dueThisWeek: 0 }).body, "Nothing is due yet. Add what you'll work on this week.");
 });

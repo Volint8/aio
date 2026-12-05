@@ -110,6 +110,10 @@
   .sa-topbar .sa-logo { padding: 0; font-size: 21px; color: var(--sa-ink); }
   .sa-topbar .sa-logo span { color: var(--sa-accent); }
   .sa-topbar-tools { display: flex; align-items: center; gap: 6px; }
+  /* On phones the panel spans the screen under the top bar instead of hanging off the bell. */
+  .sa-bell-wrap.at-topbar .sa-panel {
+    position: fixed; top: calc(max(8px, env(safe-area-inset-top)) + 54px); left: 12px; right: 12px; width: auto;
+  }
   .sa-content { padding: 20px 16px calc(var(--sa-tabbar-h) + 96px + env(safe-area-inset-bottom)); }
   .sa-tabbar {
     display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); position: fixed; left: 0; right: 0; bottom: 0; z-index: 25;
@@ -168,6 +172,12 @@
 .sa-note.is-unread { background: var(--sa-accent-tint); box-shadow: inset 3px 0 0 var(--sa-accent); }
 .sa-note .sa-msg { display: block; font-size: 14px; line-height: 1.4; color: var(--sa-text); }
 .sa-note .sa-meta { display: block; margin-top: 4px; font-size: 12px; color: var(--sa-muted); }
+.sa-push-offer {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 16px; background: var(--sa-paper);
+  border-bottom: 1px solid var(--sa-line-soft);
+}
+.sa-push-offer p { flex: 1 1 180px; margin: 0; font-size: 13px; line-height: 1.4; color: var(--sa-text-2); }
+.sa-push-offer .sa-push-error { flex-basis: 100%; color: var(--sa-red); }
 .sa-empty { margin: 0; padding: 22px 16px; text-align: center; font-size: 14px; color: var(--sa-muted); }
 
 /* ---------- Shared pieces ---------- */
@@ -195,6 +205,7 @@
 .sa-btn.is-primary:hover { background: var(--sa-accent-hover); border-color: var(--sa-accent-hover); }
 .sa-btn.is-dark { background: var(--sa-ink); border-color: var(--sa-ink); color: #FFFFFF; }
 .sa-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.sa-btn.is-small { min-height: 36px; padding: 0 14px; font-size: 14px; }
 
 .sa-loading, .sa-error { padding: 48px 16px; text-align: center; color: var(--sa-muted); font-size: 15px; }
 .sa-error .sa-btn { margin-top: 14px; }

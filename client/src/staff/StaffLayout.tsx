@@ -5,6 +5,8 @@ import { useAuth } from '../context/useAuth';
 import { useStaff } from './staffContext';
 import { countByStage } from './taskModel';
 import { initialsOf } from './format';
+import { resolveAppLink } from './config';
+import { usePush } from '../pwa/push';
 import { BellIcon, GoalsIcon, HomeIcon, PlusIcon, ReviewIcon, TasksIcon } from './icons';
 
 
@@ -13,6 +15,32 @@ const when = (iso: string) => {
   if (Number.isNaN(date.getTime())) return '';
   return `${date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} · ${date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
 };
+
+const SYSTEM_TYPES = new Set(['WEEKLY_PLAN', 'WEEKLY_WRAP_UP']);
+const fromLabel = (n: { type: string; sender?: { name: string | null; email: string } | null }) =>
+  SYSTEM_TYPES.has(n.type) ? 'Apraizal' : n.sender?.name || n.sender?.email || 'Apraizal';
+
+/** Offers notifications on this device, inside the panel where people already look for them. */
+function PushOffer() {
+  const { status, busy, error, enable } = usePush();
+  if (status === 'off') {
+    return (
+      <div className="sa-push-offer">
+        <p>Get these on this device too, even when Apraizal is closed.</p>
+        <button type="button" className="sa-btn is-dark is-small" onClick={enable} disabled={busy}>{busy ? 'Turning on…' : 'Turn on'}</button>
+        {error && <p className="sa-push-error" role="alert">{error}</p>}
+      </div>
+    );
+  }
+  if (status === 'needs-install') {
+    return (
+      <div className="sa-push-offer">
+        <p>To get notifications on iPhone or iPad, add Apraizal to your Home Screen: tap Share, then Add to Home Screen.</p>
+      </div>
+    );
+  }
+  return null;
+}
 
 function Notifications({ placement }: { placement: 'sidebar' | 'topbar' }) {
   const { notifications, setNotifications, org } = useStaff();
@@ -35,12 +63,23 @@ function Notifications({ placement }: { placement: 'sidebar' | 'topbar' }) {
     };
   }, [open]);
 
+  const navigate = useNavigate();
+
   const markRead = async (id: string) => {
     setNotifications(notifications.map((n) => (n.id === id ? { ...n, isRead: true } : n)));
     try {
       await api.patch(`/notifications/${id}/read`);
     } catch (err) {
       console.error('Failed to mark notification read', err);
+    }
+  };
+
+  const openNote = (n: { id: string; isRead: boolean; link?: string | null }) => {
+    if (!n.isRead) void markRead(n.id);
+    const target = resolveAppLink(n.link);
+    if (target) {
+      setOpen(false);
+      navigate(target);
     }
   };
 
@@ -75,13 +114,14 @@ function Notifications({ placement }: { placement: 'sidebar' | 'topbar' }) {
             <span className="sa-title">NOTIFICATIONS</span>
             <button type="button" className="sa-linkbtn" onClick={markAllRead} disabled={busy || unread === 0}>Mark all read</button>
           </div>
+          <PushOffer />
           {notifications.length === 0 ? (
             <p className="sa-empty">Nothing yet. You'll hear here when work is verified or returned.</p>
           ) : (
             notifications.map((n) => (
-              <button key={n.id} type="button" className={`sa-note${n.isRead ? '' : ' is-unread'}`} onClick={() => !n.isRead && markRead(n.id)}>
+              <button key={n.id} type="button" className={`sa-note${n.isRead ? '' : ' is-unread'}`} onClick={() => openNote(n)}>
                 <span className="sa-msg">{n.message}</span>
-                <span className="sa-meta">{n.sender?.name || n.sender?.email || 'Apraizal'} · {when(n.createdAt)}</span>
+                <span className="sa-meta">{fromLabel(n)} · {when(n.createdAt)}</span>
               </button>
             ))
           )}

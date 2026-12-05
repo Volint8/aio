@@ -49,7 +49,9 @@ export const promptCopy = (kind: PromptKind, firstName: string, counts: ReturnTy
   if (kind === 'PLAN') {
     const parts: string[] = [];
     if (counts.dueThisWeek) parts.push(`${plural(counts.dueThisWeek, 'task is', 'tasks are')} due this week`);
-    if (counts.overdue) parts.push(`${plural(counts.overdue, 'is', 'are')} overdue`);
+    if (counts.overdue) {
+      parts.push(counts.dueThisWeek ? `${plural(counts.overdue, 'is', 'are')} overdue` : `${plural(counts.overdue, 'task is', 'tasks are')} overdue`);
+    }
     const body = parts.length
       ? `${parts.join(' and ')}. Add anything else you'll work on.`
       : `Nothing is due yet. Add what you'll work on this week.`;
