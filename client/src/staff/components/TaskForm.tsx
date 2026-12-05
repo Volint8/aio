@@ -95,8 +95,11 @@ export default function TaskForm({ request, onClose }: { request: TaskFormReques
   const helperName = helpers.find((h) => h.id === helperId)?.name || '';
   const earliestDone = addDays(today, -365);
 
-  const dirty = quick !== '' || title !== initial.title || desc !== initial.desc || status !== initial.status || date !== initial.date
-    || priority !== initial.priority || helperId !== initial.helperId || krId !== initial.krId || pending.length > 0;
+  // A new task asks before closing only if something was typed or attached; settings kept by Create more don't count.
+  const dirty = editing
+    ? title !== initial.title || desc !== initial.desc || status !== initial.status || date !== initial.date
+      || priority !== initial.priority || helperId !== initial.helperId || krId !== initial.krId
+    : quick.trim() !== '' || title.trim() !== '' || desc.trim() !== '' || pending.length > 0;
 
   useEffect(() => {
     firstRef.current?.focus();
@@ -426,7 +429,7 @@ export default function TaskForm({ request, onClose }: { request: TaskFormReques
                   <option value={helperId}>{task?.supporter?.name || task?.supporter?.email || 'Current supporter'}</option>
                 )}
               </select>
-              <p className="sa-hint" style={{ marginTop: 6 }}>{helperName ? `${helperName.split(' ')[0]} is notified and can comment on this task.` : 'Supporters are notified and can comment, but only the owner can change the status.'}</p>
+              <p className="sa-hint" style={{ marginTop: 6 }}>{helperName ? `${helperName.split(' ')[0]} is notified, and can comment on the task and update it.` : 'Supporters are notified, and can comment on the task and update it.'}</p>
             </section>
             <section className="sa-fsec">
               <p className="sa-eyebrow">OKR CONTRIBUTION</p>

@@ -4,7 +4,7 @@ import { useAuth } from '../../context/useAuth';
 import { useStaff } from '../staffContext';
 import { compareTasks, dueDayOf, stageOf, stateOf, type ServerTask } from '../taskModel';
 import { errorText, setTaskDue, setTaskStatus, submitTask } from '../taskApi';
-import { dayLabel, mondayOf, nextWeekDay } from '../week';
+import { addDays, dayLabel, mondayOf, nextWeekDay } from '../week';
 import { firstNameOf } from '../format';
 import { useTaskForm } from '../taskFormContext';
 import WeekRow from '../components/WeekRow';
@@ -92,6 +92,8 @@ export default function WrapUp() {
   const name = firstNameOf(user?.name, user?.email);
 
   const weekStart = mondayOf(today);
+  // Same rule as the ··· menu: work already due after this week isn't moved again.
+  const movable = (task: ServerTask) => { const due = dueDayOf(task); return !due || due < addDays(weekStart, 7); };
   const logged = tasks.filter((t) => t.assigneeId === userId && t.loggedAfterFact && (t.createdAt || '').slice(0, 10) >= weekStart);
 
   return (
@@ -134,7 +136,7 @@ export default function WrapUp() {
                       <>
                         <button type="button" className="sa-btn is-xs is-dark" disabled={busy} onClick={() => markDone(task)}>Done</button>
                         <button type="button" className="sa-btn is-xs" disabled={busy} onClick={() => markGoing(task)}>Still going</button>
-                        {task.assigneeId === userId && (
+                        {task.assigneeId === userId && movable(task) && (
                           <button type="button" className="sa-btn is-xs" disabled={busy} onClick={() => moveNextWeek(task)}>Next week</button>
                         )}
                       </>

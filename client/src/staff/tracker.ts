@@ -39,7 +39,7 @@ export type TabKey = 'all' | 'mine' | 'supporting' | 'todo' | 'progress' | 'revi
 export const TABS: Array<{ key: TabKey; label: string; hint: string }> = [
   { key: 'all', label: 'All Tasks', hint: 'Everything you can see here.' },
   { key: 'mine', label: 'My Tasks', hint: 'Tasks where you are the primary assignee.' },
-  { key: 'supporting', label: 'Supporting', hint: 'Tasks a teammate owns that you are helping with. Only the owner can change their status.' },
+  { key: 'supporting', label: 'Supporting', hint: 'Tasks a teammate owns that you are helping with. Only the owner can delete them.' },
   { key: 'todo', label: 'To Do', hint: 'Planned work that hasn’t started yet.' },
   { key: 'progress', label: 'In Progress', hint: 'Work under way, including tasks returned with comments.' },
   { key: 'review', label: 'In Review', hint: 'Finished and waiting to be verified. Locked until verified or returned.' },
@@ -104,7 +104,7 @@ export function comingUp(own: ServerTask[], limit = 5): ServerTask[] {
 /** The line at the bottom of the ··· menu. */
 export function menuHint(task: ServerTask, userId: string, reviewer: string): string {
   if (!isMineToOwn(task, userId)) {
-    return `You are supporting ${task.assignee?.name || task.assignee?.email || 'a teammate'}. Add comments from the task page.`;
+    return `You are supporting ${task.assignee?.name || task.assignee?.email || 'a teammate'}. You can update it and comment; only they can delete it.`;
   }
   switch (stateOf(task)) {
     case 'todo': return 'Starting a task moves it to In Progress.';
