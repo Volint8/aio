@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { ServerTask } from './taskModel';
-import { groupVerified, matchesFilter, matchesSearch, primaryAction, quickActions, sortSubmitted } from './taskActions';
+import { actionLabel, pageActions, quickActions } from './taskActions';
 import {
-  activityLine, evidenceHref, helpersFor, plainComment, reviewerText, teamLeadsOf, uploadProblem, type ActivityEntry,
+  activityLine, evidenceHref, helpersFor, plainComment, reviewerName, teamLeadsOf, uploadProblem, type ActivityEntry,
 } from './taskDetailModel';
 import type { StaffOrg } from './staffContext';
 
@@ -44,53 +44,31 @@ describe('quickActions', () => {
   });
 });
 
-describe('primaryAction', () => {
+describe('menu wording', () => {
+  it('uses the design\'s words, and resubmits returned work', () => {
+    expect(actionLabel('start', 'todo')).toBe('Start task');
+    expect(actionLabel('submit', 'progress')).toBe('Submit for review');
+    expect(actionLabel('submit', 'returned')).toBe('Resubmit for review');
+    expect(actionLabel('withdraw', 'submitted')).toBe('Withdraw submission');
+  });
+});
+
+describe('pageActions', () => {
   it.each([
-    [{}, 'Start task'],
-    [{ status: 'IN_PROGRESS' }, 'Submit for review'],
-    [{ status: 'IN_PROGRESS', approvalStatus: 'REJECTED' }, 'Submit again'],
-    [{ status: 'ON_HOLD' }, 'Resume'],
-  ] as const)('%o → %s', (fields, label) => {
-    expect(primaryAction(task(fields), ME)?.label).toBe(label);
+    [{}, ['Start task', 'Edit task']],
+    [{ status: 'IN_PROGRESS' }, ['Submit for review', 'Edit task', 'Put on hold']],
+    [{ status: 'IN_PROGRESS', approvalStatus: 'REJECTED' }, ['Resubmit for review', 'Edit task']],
+    [{ status: 'IN_REVIEW', approvalStatus: 'PENDING' }, ['Withdraw submission']],
+    [{ status: 'DONE', approvalStatus: 'APPROVED' }, ['Duplicate task']],
+    [{ status: 'ON_HOLD' }, ['Resume task', 'Edit task']],
+  ] as const)('%o → %o', (fields, labels) => {
+    expect(pageActions(task(fields), ME, 'Chinedu Eze').map((a) => a.label)).toEqual(labels);
   });
-  it('nothing once it is submitted or verified', () => {
-    expect(primaryAction(task({ status: 'IN_REVIEW', approvalStatus: 'PENDING' }), ME)).toBeNull();
-    expect(primaryAction(task({ status: 'DONE', approvalStatus: 'APPROVED' }), ME)).toBeNull();
+  it('names the reviewer', () => {
+    expect(pageActions(task({ status: 'IN_PROGRESS' }), ME, 'Chinedu Eze')[0].hint).toMatch(/^Chinedu Eze will be asked/);
   });
-});
-
-describe('filters and search', () => {
-  const own = task({ priority: 'HIGH', title: 'Draft the Q1 onboarding checklist' });
-  const helping = task({ assigneeId: 'ifeoma', supporterId: ME, description: 'Welcome email for clients' });
-  it('filters', () => {
-    expect(matchesFilter(own, 'mine', ME)).toBe(true);
-    expect(matchesFilter(helping, 'mine', ME)).toBe(false);
-    expect(matchesFilter(helping, 'supporting', ME)).toBe(true);
-    expect(matchesFilter(own, 'high', ME)).toBe(true);
-    expect(matchesFilter(helping, 'high', ME)).toBe(false);
-  });
-  it('search needs every word, in any field', () => {
-    expect(matchesSearch(own, 'q1 checklist')).toBe(true);
-    expect(matchesSearch(own, 'q1 email')).toBe(false);
-    expect(matchesSearch(helping, 'WELCOME')).toBe(true);
-    expect(matchesSearch(own, '   ')).toBe(true);
-  });
-});
-
-describe('submitted and verified lists', () => {
-  it('newest submission first', () => {
-    const a = task({ id: 'a', completedAt: '2026-12-01T12:00:00Z' });
-    const b = task({ id: 'b', completedAt: '2026-12-03T12:00:00Z' });
-    expect(sortSubmitted([a, b]).map((t) => t.id)).toEqual(['b', 'a']);
-  });
-  it('verified by month, newest first', () => {
-    const groups = groupVerified([
-      task({ id: 'a', approvedAt: '2026-11-20T10:00:00Z' }),
-      task({ id: 'b', approvedAt: '2026-12-02T10:00:00Z' }),
-      task({ id: 'c', approvedAt: '2026-12-03T10:00:00Z' }),
-    ]);
-    expect(groups.map((g) => g.label)).toEqual(['December 2026', 'November 2026']);
-    expect(groups[0].tasks.map((t) => t.id)).toEqual(['c', 'b']);
+  it('nothing for someone not on the task', () => {
+    expect(pageActions(task({ assigneeId: 'x' }), ME, 'Chinedu Eze')).toEqual([]);
   });
 });
 
@@ -111,10 +89,9 @@ describe('people', () => {
     expect(helpersFor(org, ME).map((h) => h.name)).toEqual(['Chinedu Eze', 'Ifeoma Nwosu']);
     expect(helpersFor(org, 'admin')).toEqual([]);
   });
-  it('reviewer: who decided, else the team lead, else an admin', () => {
-    expect(reviewerText(org, { assigneeId: ME })).toBe('Chinedu Eze, team lead');
-    expect(reviewerText(org, { assigneeId: ME, approvalStatus: 'APPROVED', approvedById: 'admin' })).toBe('Adaeze');
-    expect(reviewerText(org, { assigneeId: 'other' })).toBe('An admin');
+  it('reviewer: the team lead, else the admin', () => {
+    expect(reviewerName(org, ME)).toBe('Chinedu Eze');
+    expect(reviewerName(org, 'other')).toBe('your admin');
   });
 });
 

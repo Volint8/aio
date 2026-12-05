@@ -1,26 +1,23 @@
 import { Route } from 'react-router-dom';
-import Home from './pages/Home';
+import Dashboard from './pages/Dashboard';
+import Tracker from './pages/Tracker';
+import TaskPage from './pages/TaskPage';
+import Okrs from './pages/Okrs';
 import PlanWeek from './pages/PlanWeek';
 import WrapUp from './pages/WrapUp';
-import Tasks from './pages/Tasks';
-import Goals from './pages/Goals';
-import Review from './pages/Review';
 import SelfReview from './pages/SelfReview';
 import Settings from './pages/Settings';
 
-/** The staff app's screens. Mounted inside <StaffApp /> by App.tsx. */
+/** The staff app's screens. Mounted inside <StaffApp /> by App.tsx. Notification links point at these paths. */
 export const staffRoutes = (
   <>
-    <Route path="/home" element={<Home />} />
-    <Route path="/tasks" element={<Tasks />} />
-    <Route path="/tasks/new" element={<Tasks mode="new" />} />
+    <Route path="/home" element={<Dashboard />} />
+    <Route path="/tasks" element={<Tracker />} />
     <Route path="/tasks/plan" element={<PlanWeek />} />
     <Route path="/tasks/wrap-up" element={<WrapUp />} />
-    <Route path="/tasks/:taskId" element={<Tasks />} />
-    <Route path="/tasks/:taskId/edit" element={<Tasks mode="edit" />} />
-    <Route path="/goals" element={<Goals />} />
-    <Route path="/review" element={<Review />} />
-    <Route path="/review/self" element={<SelfReview />} />
+    <Route path="/tasks/:taskId" element={<TaskPage />} />
+    <Route path="/goals" element={<Okrs />} />
+    <Route path="/review" element={<SelfReview />} />
     <Route path="/settings" element={<Settings />} />
   </>
 );

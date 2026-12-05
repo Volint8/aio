@@ -1,19 +1,18 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
-import { MoreIcon } from '../icons';
-import { ACTION_LABEL, type QuickAction } from '../taskActions';
+import { actionLabel, type QuickAction } from '../taskActions';
+import type { TaskState } from '../taskModel';
 
 type Props = {
   actions: QuickAction[];
+  state: TaskState;
   taskTitle: string;
+  hint: string;
   busy?: boolean;
   onPick: (action: QuickAction) => void;
 };
 
-/**
- * The ··· "More actions" menu. On phones it opens as a sheet from the bottom; elsewhere it drops down.
- * Delete asks once more inside the menu before anything happens.
- */
-export default function TaskMenu({ actions, taskTitle, busy, onPick }: Props) {
+/** The ··· menu on a tracker row. Delete asks once more inside the menu before anything happens. */
+export default function TaskMenu({ actions, state, taskTitle, hint, busy, onPick }: Props) {
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const menuId = useId();
@@ -28,17 +27,7 @@ export default function TaskMenu({ actions, taskTitle, busy, onPick }: Props) {
 
   useEffect(() => {
     if (!open) return;
-    const first = menuRef.current?.querySelector<HTMLElement>('[role="menuitem"], button');
-    first?.focus();
-    const onDown = (event: PointerEvent) => {
-      const target = event.target as Node;
-      if (!menuRef.current?.contains(target) && !buttonRef.current?.contains(target)) {
-        setOpen(false);
-        setConfirming(false);
-      }
-    };
-    document.addEventListener('pointerdown', onDown);
-    return () => document.removeEventListener('pointerdown', onDown);
+    menuRef.current?.querySelector<HTMLElement>('[role="menuitem"], button')?.focus();
   }, [open, confirming]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -48,8 +37,7 @@ export default function TaskMenu({ actions, taskTitle, busy, onPick }: Props) {
       return;
     }
     if (event.key === 'Tab') {
-      setOpen(false);
-      setConfirming(false);
+      close(false);
       return;
     }
     if (confirming) return;
@@ -75,49 +63,43 @@ export default function TaskMenu({ actions, taskTitle, busy, onPick }: Props) {
     onPick(action);
   };
 
-  if (actions.length === 0) return null;
-
   return (
     <div className="sa-menu-wrap">
       <button
-        ref={buttonRef}
-        type="button"
-        className="sa-iconbtn"
-        aria-label="More actions"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={open ? menuId : undefined}
-        disabled={busy}
+        ref={buttonRef} type="button" className="sa-more" aria-label={`Task actions: ${taskTitle}`} aria-haspopup="menu"
+        aria-expanded={open} aria-controls={open ? menuId : undefined} disabled={busy}
         onClick={() => (open ? close() : setOpen(true))}
       >
-        <MoreIcon />
+        ···
       </button>
       {open && (
         <>
           <div className="sa-menu-backdrop" aria-hidden onClick={() => close(false)} />
-          <div ref={menuRef} id={menuId} className="sa-menu" role={confirming ? 'dialog' : 'menu'} aria-label={confirming ? 'Delete task' : 'More actions'} onKeyDown={onKeyDown}>
+          <div
+            ref={menuRef} id={menuId} className="sa-menu" role={confirming ? 'dialog' : 'menu'}
+            aria-label={confirming ? 'Delete task' : 'Task actions'} onKeyDown={onKeyDown}
+          >
             {confirming ? (
               <div className="sa-menu-confirm">
                 <p><strong>Delete “{taskTitle}”?</strong></p>
-                <p>It goes to Recently deleted, where an admin can bring it back.</p>
-                <div className="sa-menu-confirm-actions">
-                  <button type="button" className="sa-btn is-small" onClick={() => setConfirming(false)}>Keep it</button>
-                  <button type="button" className="sa-btn is-small is-danger" onClick={() => { close(); onPick('delete'); }}>Delete task</button>
+                <p className="sa-hint">It goes to Recently deleted, where an admin can bring it back.</p>
+                <div>
+                  <button type="button" className="sa-btn is-xs" onClick={() => setConfirming(false)}>Keep it</button>
+                  <button type="button" className="sa-btn is-xs is-danger-outline" onClick={() => { close(); onPick('delete'); }}>Delete task</button>
                 </div>
               </div>
             ) : (
-              actions.map((action) => (
-                <button
-                  key={action}
-                  type="button"
-                  role="menuitem"
-                  tabIndex={-1}
-                  className={`sa-menu-item${action === 'delete' ? ' is-danger' : ''}`}
-                  onClick={() => pick(action)}
-                >
-                  {ACTION_LABEL[action]}
-                </button>
-              ))
+              <>
+                {actions.map((action) => (
+                  <button
+                    key={action} type="button" role="menuitem" tabIndex={-1}
+                    className={`sa-menu-item${action === 'delete' ? ' is-danger' : ''}`} onClick={() => pick(action)}
+                  >
+                    {actionLabel(action, state)}
+                  </button>
+                ))}
+                <p className="sa-menu-hint">{hint}</p>
+              </>
             )}
           </div>
         </>

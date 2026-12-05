@@ -1,0 +1,96 @@
+import { useMemo } from 'react';
+import { Link } from 'react-router-dom';
+import { useAuth } from '../../context/useAuth';
+import { useStaff } from '../staffContext';
+import { stateOf } from '../taskModel';
+import { comingUp, focusStats, isMineToOwn, isOverdue, PILL_LABEL, timelineText } from '../tracker';
+import { reviewerName } from '../taskDetailModel';
+import { useGoalSummaries, useQuotes } from '../useHomeData';
+import { firstNameOf } from '../format';
+import { useTaskForm } from '../taskFormContext';
+import FocusStats from '../components/FocusStats';
+
+/** Dashboard: the welcome and thought for the week, My Focus, Coming up and My OKRs. */
+export default function Dashboard() {
+  const { user } = useAuth();
+  const { org, tasks, tasksLoaded, today } = useStaff();
+  const openForm = useTaskForm();
+  const me = user?.id || '';
+  const own = useMemo(() => tasks.filter((t) => isMineToOwn(t, me)), [tasks, me]);
+  const reviewer = reviewerName(org, me);
+  const stats = focusStats(own, today, reviewer);
+  const upcoming = comingUp(own);
+  const quote = useQuotes(org?.id)[0];
+  const goals = useGoalSummaries(org?.id);
+
+  return (
+    <>
+      <section className="sa-welcome">
+        <h1 className="sa-serif">Welcome, {firstNameOf(user?.name, user?.email)}!</h1>
+        {quote && (
+          <blockquote>
+            <p>“{quote.text}”</p>
+            <footer>{quote.author ? `${quote.author} · ` : ''}Thought for the week, shared by {org?.name}</footer>
+          </blockquote>
+        )}
+      </section>
+
+      <section style={{ marginTop: 26 }}>
+        <div className="sa-head-row">
+          <div>
+            <h2 className="sa-serif sa-section-title">My Focus</h2>
+            <p className="sa-hint" style={{ marginTop: 4 }}>Tap a card to open those tasks in Trackers.</p>
+          </div>
+          <div className="sa-head-action">
+            <button type="button" className="sa-btn is-dark" onClick={() => openForm({ mode: 'create' })}>+ New Task</button>
+            <p className="sa-hint">Plan new work or log work you've already done.</p>
+          </div>
+        </div>
+        <FocusStats stats={stats} />
+      </section>
+
+      <div className="sa-dash-cols">
+        <section className="sa-card sa-coming" aria-labelledby="coming-up">
+          <div className="sa-card-head">
+            <h2 id="coming-up" className="sa-serif">Coming up</h2>
+            <Link to="/tasks" className="sa-link">Open Trackers</Link>
+          </div>
+          {!tasksLoaded ? (
+            <p className="sa-loading" style={{ padding: '16px 20px' }}>Loading your tasks…</p>
+          ) : upcoming.length === 0 ? (
+            <p className="sa-empty">Nothing open. Use + New Task to plan or log work.</p>
+          ) : upcoming.map((t) => {
+            const state = stateOf(t);
+            return (
+              <Link key={t.id} to={`/tasks/${t.id}`} state={{ from: 'dash' }} className="sa-row-btn">
+                <span className="sa-row-title">{t.title}</span>
+                <span className={`sa-pill is-${state}`}>{PILL_LABEL[state]}</span>
+                <span className={`sa-row-due${isOverdue(t, today) ? ' is-late' : ''}`}>{timelineText(t, today)}</span>
+              </Link>
+            );
+          })}
+          <p className="sa-hint" style={{ margin: 0, padding: '12px 20px' }}>Your open tasks, soonest due first. Returned tasks need your changes before they can be verified.</p>
+        </section>
+
+        <section className="sa-card sa-mini-okrs" aria-labelledby="my-okrs">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <h2 id="my-okrs" className="sa-serif">My OKRs</h2>
+            <Link to="/goals" className="sa-link">View all</Link>
+          </div>
+          {goals.data.map((g) => (
+            <div key={g.id} className="sa-mini-okr">
+              <div className="sa-mini-okr-line"><span>{g.title}</span><span className="sa-mono">{g.progressPct}%</span></div>
+              <div className="sa-bar" role="progressbar" aria-label={g.title} aria-valuenow={g.progressPct} aria-valuemin={0} aria-valuemax={100}>
+                <span style={{ width: `${Math.max(0, Math.min(100, g.progressPct))}%` }} />
+              </div>
+            </div>
+          ))}
+          {goals.loaded && goals.data.length === 0 && (
+            <p className="sa-hint" style={{ marginTop: 10 }}>{goals.failed ? "Your OKRs didn't load. Refresh to try again." : 'No OKRs for you yet. Your team lead sets them.'}</p>
+          )}
+          <p className="sa-hint" style={{ marginTop: 10 }}>Progress moves when your team lead checks in on a key result. Verified tasks are the evidence.</p>
+        </section>
+      </div>
+    </>
+  );
+}

@@ -1,4 +1,4 @@
-import { dueDayOf, goalOf, stageOf, stateOf, type ServerTask, type Stage, type TaskState } from './taskModel';
+import { dueDayOf, stateOf, type ServerTask, type TaskState } from './taskModel';
 import { addDays, mondayOf } from './week';
 
 /**
@@ -17,18 +17,22 @@ export type QuickAction =
   | 'duplicate'
   | 'delete';
 
-export const ACTION_LABEL: Record<QuickAction, string> = {
-  start: 'Start',
+const LABEL: Record<QuickAction, string> = {
+  start: 'Start task',
   submit: 'Submit for review',
-  withdraw: 'Withdraw from review',
+  withdraw: 'Withdraw submission',
   resume: 'Resume',
   'not-started': 'Move back to To do',
   'next-week': 'Move to next week',
   hold: 'Put on hold',
-  edit: 'Edit task',
+  edit: 'Edit',
   duplicate: 'Duplicate',
   delete: 'Delete',
 };
+
+/** The menu wording, as the design has it: returned work is resubmitted. */
+export const actionLabel = (action: QuickAction, state: TaskState) =>
+  action === 'submit' && state === 'returned' ? 'Resubmit for review' : LABEL[action];
 
 /** Open work can be moved to next week only if it isn't already due after this week. */
 const canMoveToNextWeek = (task: ServerTask, today: string) => {
@@ -61,73 +65,32 @@ export function quickActions(task: ServerTask, userId: string | null | undefined
   return actions;
 }
 
-/** The one big button at the bottom of a task. */
-export function primaryAction(task: ServerTask, userId: string | null | undefined): { action: QuickAction; label: string } | null {
+export type PageAction = { action: QuickAction; label: string; hint: string; tone: 'primary' | 'secondary' };
+
+/** The buttons beside a task on its page, with the line under each, as the design shows them. */
+export function pageActions(task: ServerTask, userId: string | null | undefined, reviewer: string): PageAction[] {
   const involved = Boolean(userId) && (task.assigneeId === userId || task.supporterId === userId);
-  if (!involved) return null;
-  const state: TaskState = stateOf(task);
-  if (state === 'todo') return { action: 'start', label: 'Start task' };
-  if (state === 'progress') return { action: 'submit', label: 'Submit for review' };
-  if (state === 'returned') return { action: 'submit', label: 'Submit again' };
-  if (state === 'hold') return { action: 'resume', label: 'Resume' };
-  return null;
-}
-
-export type TaskFilter = 'all' | 'mine' | 'supporting' | 'high';
-export const FILTERS: TaskFilter[] = ['all', 'mine', 'supporting', 'high'];
-export const FILTER_LABEL: Record<TaskFilter, string> = {
-  all: 'All',
-  mine: 'Mine',
-  supporting: "I'm supporting",
-  high: 'High priority',
-};
-
-export const isSupporting = (task: ServerTask, userId: string | null | undefined) =>
-  Boolean(userId) && task.supporterId === userId && task.assigneeId !== userId;
-
-export function matchesFilter(task: ServerTask, filter: TaskFilter, userId: string | null | undefined): boolean {
-  if (filter === 'mine') return Boolean(userId) && task.assigneeId === userId;
-  if (filter === 'supporting') return isSupporting(task, userId);
-  if (filter === 'high') return (task.priority || '').toUpperCase() === 'HIGH';
-  return true;
-}
-
-/** Every word typed must appear in the title, notes, goal or key result. */
-export function matchesSearch(task: ServerTask, query: string): boolean {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return true;
-  const keyResults = (task.krImpacts || []).map((impact) => impact.okrKeyResult?.title || '').join(' ');
-  const haystack = `${task.title} ${task.description || ''} ${goalOf(task) || ''} ${keyResults}`.toLowerCase();
-  return words.every((word) => haystack.includes(word));
-}
-
-export const parseStage = (value: string | null): Stage | null =>
-  value === 'active' || value === 'submitted' || value === 'verified' ? value : null;
-export const parseFilter = (value: string | null): TaskFilter => (FILTERS as string[]).includes(value || '') ? (value as TaskFilter) : 'all';
-
-export const inStage = (task: ServerTask, stage: Stage) => stageOf(stateOf(task)) === stage;
-
-const dayOf = (value: string | null | undefined) => (value ? value.slice(0, 10) : '');
-
-/** Submitted work, newest first. */
-export const sortSubmitted = (tasks: ServerTask[]) =>
-  [...tasks].sort((a, b) => (dayOf(b.completedAt || b.updatedAt) > dayOf(a.completedAt || a.updatedAt) ? 1 : -1) || a.title.localeCompare(b.title));
-
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-
-/** Verified work by the month it was verified, newest month first. */
-export function groupVerified(tasks: ServerTask[]): Array<{ key: string; label: string; tasks: ServerTask[] }> {
-  const groups = new Map<string, ServerTask[]>();
-  for (const task of tasks) {
-    const key = (task.approvedAt || task.updatedAt || '').slice(0, 7) || 'unknown';
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key)!.push(task);
+  if (!involved) return [];
+  const edit: PageAction = { action: 'edit', label: 'Edit task', hint: 'Change the title, description, dates or OKR link.', tone: 'secondary' };
+  const cap = reviewer.charAt(0).toUpperCase() + reviewer.slice(1);
+  switch (stateOf(task)) {
+    case 'todo':
+      return [{ action: 'start', label: 'Start task', hint: 'Moves it to In Progress.', tone: 'primary' }, edit];
+    case 'progress':
+      return [
+        { action: 'submit', label: 'Submit for review', hint: `${cap} will be asked to verify it. It’s locked while they review it.`, tone: 'primary' },
+        edit,
+        { action: 'hold', label: 'Put on hold', hint: 'Pauses the task. Whoever verifies your work can see it’s on hold.', tone: 'secondary' },
+      ];
+    case 'returned':
+      return [{ action: 'submit', label: 'Resubmit for review', hint: 'Make the requested changes first.', tone: 'primary' }, edit];
+    case 'submitted':
+      return [{ action: 'withdraw', label: 'Withdraw submission', hint: `Locked while ${reviewer} reviews it. Withdraw it if you need to make changes.`, tone: 'secondary' }];
+    case 'verified':
+      return [{ action: 'duplicate', label: 'Duplicate task', hint: 'Verified. It counts towards your OKR and your appraisal, and can’t be changed.', tone: 'secondary' }];
+    case 'hold':
+      return [{ action: 'resume', label: 'Resume task', hint: 'Moves it back to In Progress.', tone: 'primary' }, edit];
+    default:
+      return [{ action: 'duplicate', label: 'Duplicate task', hint: 'This task was cancelled.', tone: 'secondary' }];
   }
-  return [...groups.entries()]
-    .sort(([a], [b]) => (a < b ? 1 : -1))
-    .map(([key, list]) => ({
-      key,
-      label: key === 'unknown' ? 'Earlier' : `${MONTHS[Number(key.slice(5, 7)) - 1]} ${key.slice(0, 4)}`,
-      tasks: list.sort((a, b) => ((b.approvedAt || '') > (a.approvedAt || '') ? 1 : -1)),
-    }));
 }
