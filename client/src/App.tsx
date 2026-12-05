@@ -1,3 +1,4 @@
+import MemberRedirect from './staff/MemberRedirect';
 import {
   BrowserRouter as Router,
   Routes,
@@ -62,9 +63,11 @@ function AppRoutes() {
         path="/dashboard"
         element={
           <ProtectedRoute>
-            <Layout>
-              <DashboardPage />
-            </Layout>
+            <MemberRedirect>
+              <Layout>
+                <DashboardPage />
+              </Layout>
+            </MemberRedirect>
           </ProtectedRoute>
         }
       />

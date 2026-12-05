@@ -3,9 +3,9 @@ export const isStaffRole = (role: string | null | undefined) => (role || '').toU
 
 /**
  * When true, team members are sent from the old dashboard to the staff app.
- * Stays false until every staff screen is built, so nobody lands on an unfinished page.
+ * Admins and team leads are not affected: they keep the dashboard.
  */
-export const STAFF_APP_LIVE = false;
+export const STAFF_APP_LIVE = true;
 
 const PREVIEW_KEY = 'apraizal.staffPreview';
 
