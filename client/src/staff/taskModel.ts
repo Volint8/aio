@@ -15,6 +15,7 @@ export type ServerTask = {
   createdAt?: string;
   updatedAt?: string;
   approvedAt?: string | null;
+  approvedById?: string | null;
   completedAt?: string | null;
   loggedAfterFact?: boolean;
   assigneeId?: string | null;

@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { getMyGoals } from '../controllers/goals.controller';
 import {
     getOrgs,
     createOrg,
@@ -71,6 +72,7 @@ router.get('/', authenticateToken, getOrgs);
 router.post('/', authenticateToken, createOrg);
 router.patch('/:id', authenticateToken, updateOrg);
 router.get('/:id', authenticateToken, getOrgById);
+router.get('/:id/my-goals', authenticateToken, getMyGoals);
 router.post('/:id/members', authenticateToken, addMember);
 router.patch('/:id/members/:memberId/role', authenticateToken, updateMemberRole);
 router.post('/:id/invites', authenticateToken, createInvite);

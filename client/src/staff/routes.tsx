@@ -1,12 +1,13 @@
 import { Route } from 'react-router-dom';
 import Placeholder from './pages/Placeholder';
+import Home from './pages/Home';
 import PlanWeek from './pages/PlanWeek';
 import WrapUp from './pages/WrapUp';
 
 /** The staff app's screens. Mounted inside <StaffApp /> by App.tsx. */
 export const staffRoutes = (
   <>
-    <Route path="/home" element={<Placeholder title="Home" />} />
+    <Route path="/home" element={<Home />} />
     <Route path="/tasks" element={<Placeholder title="My tasks" />} />
     <Route path="/tasks/new" element={<Placeholder title="New task" />} />
     <Route path="/tasks/plan" element={<PlanWeek />} />
