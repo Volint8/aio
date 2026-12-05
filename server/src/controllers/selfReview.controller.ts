@@ -161,7 +161,7 @@ export const submitMySelfReview = async (req: Request, res: Response) => {
     if (review.status === 'SUBMITTED') return res.status(409).json({ error: 'This self-review was already sent.' });
 
     const goals = await goalsInCycle(organizationId, userId, cycle);
-    const missing = missingForSubmit(goals.map((g) => g.id), review.ratings as unknown as GoalRating[], cleanReflection(review.reflection));
+    const missing = missingForSubmit(goals.map((g) => g.id), review.ratings as unknown as GoalRating[]);
     if (missing.length) return res.status(400).json({ error: `Almost there. ${missing.join(' ')}`, missing });
 
     const submitted = await prisma.selfReview.update({

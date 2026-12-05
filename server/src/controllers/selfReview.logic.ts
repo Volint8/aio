@@ -61,14 +61,13 @@ export function cleanReflection(input: unknown): Reflection {
   return { proudOf: text(r.proudOf, 4000), differently: text(r.differently, 4000), support: text(r.support, 4000) };
 }
 
-/** What still needs doing before sending, in plain words; empty when it can be sent. */
-export function missingForSubmit(goalIds: string[], ratings: GoalRating[], reflection: Reflection): string[] {
-  const missing: string[] = [];
+/**
+ * What still needs doing before sending, in plain words; empty when it can be sent.
+ * Every goal needs a rating. What the person writes is up to them.
+ */
+export function missingForSubmit(goalIds: string[], ratings: GoalRating[]): string[] {
   const byGoal = new Map(ratings.map((r) => [r.goalId, r]));
   const unrated = goalIds.filter((id) => !byGoal.get(id)?.rating);
-  if (unrated.length) missing.push(unrated.length === 1 ? 'Rate 1 more goal.' : `Rate ${unrated.length} more goals.`);
-  const unexplained = goalIds.filter((id) => byGoal.get(id)?.rating && !byGoal.get(id)?.achieved);
-  if (unexplained.length) missing.push(unexplained.length === 1 ? 'Say what you achieved on 1 goal.' : `Say what you achieved on ${unexplained.length} goals.`);
-  if (!reflection.proudOf) missing.push('Answer “What are you most proud of?”');
-  return missing;
+  if (!unrated.length) return [];
+  return [unrated.length === 1 ? 'Rate 1 more goal.' : `Rate ${unrated.length} more goals.`];
 }

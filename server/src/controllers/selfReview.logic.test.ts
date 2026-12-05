@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanRatings, cleanReflection, isCycle, missingForSubmit } from './selfReview.logic';
+import { cleanRatings, isCycle, missingForSubmit } from './selfReview.logic';
 
 const goals = new Set(['g1', 'g2']);
 
@@ -18,13 +18,12 @@ test('ratings: only known goals, valid ratings, once each', () => {
   assert.deepEqual(cleanRatings('nope', goals), []);
 });
 
-test('submit needs every goal rated and explained, and the reflection', () => {
-  const reflection = cleanReflection({ proudOf: 'Shipped onboarding' });
-  const ratings = cleanRatings([{ goalId: 'g1', rating: 'STRONG', achieved: 'x' }, { goalId: 'g2', rating: 'MEETS' }], goals);
-  assert.deepEqual(missingForSubmit(['g1', 'g2'], ratings, reflection), ['Say what you achieved on 1 goal.']);
-  assert.deepEqual(missingForSubmit(['g1', 'g2'], [], cleanReflection({})), ['Rate 2 more goals.', 'Answer “What are you most proud of?”']);
-  ratings[1].achieved = 'y';
-  assert.deepEqual(missingForSubmit(['g1', 'g2'], ratings, reflection), []);
+test('submit needs every goal rated', () => {
+  const ratings = cleanRatings([{ goalId: 'g1', rating: 'STRONG', achieved: 'x' }, { goalId: 'g2', rating: null }], goals);
+  assert.deepEqual(missingForSubmit(['g1', 'g2'], ratings), ['Rate 1 more goal.']);
+  assert.deepEqual(missingForSubmit(['g1', 'g2'], []), ['Rate 2 more goals.']);
+  ratings[1].rating = 'MEETS';
+  assert.deepEqual(missingForSubmit(['g1', 'g2'], ratings), []);
 });
 
 test('cycle is a year', () => {
