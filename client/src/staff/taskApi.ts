@@ -20,6 +20,8 @@ export type NewTask = {
   supporterId?: string | null;
   /** YYYY-MM-DD: logs work that is already done and sends it for review. */
   completedOn?: string | null;
+  /** Start it straight away instead of as To do. */
+  inProgress?: boolean;
 };
 
 export async function createTask(input: NewTask): Promise<ServerTask> {
@@ -33,6 +35,7 @@ export async function createTask(input: NewTask): Promise<ServerTask> {
     priority: input.priority,
     supporterId: input.supporterId || undefined,
     completedAt: input.completedOn || undefined,
+    status: input.inProgress && !input.completedOn ? 'IN_PROGRESS' : undefined,
   });
   return res.data;
 }

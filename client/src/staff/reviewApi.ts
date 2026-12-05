@@ -27,8 +27,6 @@ export type ReviewInfo = {
   pastSelfReviews: Array<{ id: string; cycle: string; submittedAt: string }>;
 };
 
-export const EMPTY_REFLECTION: Reflection = { proudOf: '', differently: '', support: '' };
-
 /** The goals and self-review for the cycle the person is in now (the newest one with open goals). */
 export function useSelfReview(orgId: string | undefined) {
   const [goals, setGoals] = useState<GoalWithCycle[]>([]);
@@ -78,6 +76,40 @@ export function useSelfReview(orgId: string | undefined) {
   return { goals, info, state, retry: () => { setState('loading'); setAttempt((n) => n + 1); }, save, submit };
 }
 
-/** Rated goals, counted the way the overview shows them. */
-export const ratedCount = (review: SelfReview | null, goalIds: string[]) =>
-  goalIds.filter((id) => review?.ratings.find((r) => r.goalId === id)?.rating).length;
+export const REVIEW_CHANGED = 'apraizal:review-changed';
+
+/** Whether the self-review is waiting for the person: 'open' (goals to review, not sent yet), 'sent', or 'none'. */
+export function useReviewStatus(orgId: string | undefined): 'open' | 'sent' | 'none' {
+  const [status, setStatus] = useState<'open' | 'sent' | 'none'>('none');
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const bump = () => setTick((n) => n + 1);
+    window.addEventListener(REVIEW_CHANGED, bump);
+    return () => window.removeEventListener(REVIEW_CHANGED, bump);
+  }, []);
+  useEffect(() => {
+    if (!orgId) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await api.get(`/orgs/${orgId}/my-goals`, { params: { cycles: 'all' } });
+        const cycle = cyclesOf(Array.isArray(res.data) ? res.data : []).current;
+        if (!cycle || !/^\d{4}$/.test(cycle)) {
+          if (!cancelled) setStatus('none');
+          return;
+        }
+        const review = await api.get(`/orgs/${orgId}/self-review`, { params: { cycle } });
+        if (cancelled) return;
+        const info: ReviewInfo = review.data;
+        if (info.review?.status === 'SUBMITTED') setStatus('sent');
+        else setStatus(info.goalIds.length ? 'open' : 'none');
+      } catch {
+        if (!cancelled) setStatus('none');
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [orgId, tick]);
+  return status;
+}

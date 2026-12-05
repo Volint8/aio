@@ -1,51 +1,31 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import api from '../services/api';
 import { useAuth } from '../context/useAuth';
+import { useInstall } from '../pwa/install';
 import { useStaff } from './staffContext';
-import { countByStage } from './taskModel';
+import { isOpen, stateOf } from './taskModel';
 import { initialsOf } from './format';
 import { resolveAppLink } from './config';
-import { usePush } from '../pwa/push';
-import { BellIcon, GoalsIcon, HomeIcon, PlusIcon, ReviewIcon, TasksIcon } from './icons';
-
-
-const when = (iso: string) => {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '';
-  return `${date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} · ${date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
-};
+import { shortDate, teamLeadsOf, teamNamesOf } from './taskDetailModel';
+import { TaskFormContext, type TaskFormRequest } from './taskFormContext';
+import { useReviewStatus } from './reviewApi';
+import TaskForm from './components/TaskForm';
 
 const SYSTEM_TYPES = new Set(['WEEKLY_PLAN', 'WEEKLY_WRAP_UP']);
 const fromLabel = (n: { type: string; sender?: { name: string | null; email: string } | null }) =>
   SYSTEM_TYPES.has(n.type) ? 'Apraizal' : n.sender?.name || n.sender?.email || 'Apraizal';
 
-/** Offers notifications on this device, inside the panel where people already look for them. */
-function PushOffer() {
-  const { status, busy, error, enable } = usePush();
-  if (status === 'off') {
-    return (
-      <div className="sa-push-offer">
-        <p>Get these on this device too, even when Apraizal is closed.</p>
-        <button type="button" className="sa-btn is-dark is-small" onClick={enable} disabled={busy}>{busy ? 'Turning on…' : 'Turn on'}</button>
-        {error && <p className="sa-push-error" role="alert">{error}</p>}
-      </div>
-    );
-  }
-  if (status === 'needs-install') {
-    return (
-      <div className="sa-push-offer">
-        <p>To get notifications on iPhone or iPad, add Apraizal to your Home Screen: tap Share, then Add to Home Screen.</p>
-      </div>
-    );
-  }
-  return null;
-}
+const BellIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#161B22" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z" /><path d="M10 20a2 2 0 0 0 4 0" />
+  </svg>
+);
 
-function Notifications({ placement }: { placement: 'sidebar' | 'topbar' }) {
-  const { notifications, setNotifications, org } = useStaff();
+function Notifications() {
+  const { notifications, setNotifications } = useStaff();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const unread = notifications.filter((n) => !n.isRead).length;
 
@@ -63,80 +43,95 @@ function Notifications({ placement }: { placement: 'sidebar' | 'topbar' }) {
     };
   }, [open]);
 
-  const navigate = useNavigate();
-
-  const markRead = async (id: string) => {
-    setNotifications(notifications.map((n) => (n.id === id ? { ...n, isRead: true } : n)));
-    try {
-      await api.patch(`/notifications/${id}/read`);
-    } catch (err) {
-      console.error('Failed to mark notification read', err);
-    }
-  };
-
   const openNote = (n: { id: string; isRead: boolean; link?: string | null }) => {
-    if (!n.isRead) void markRead(n.id);
+    if (!n.isRead) {
+      setNotifications(notifications.map((x) => (x.id === n.id ? { ...x, isRead: true } : x)));
+      api.patch(`/notifications/${n.id}/read`).catch((err) => console.error('Failed to mark notification read', err));
+    }
+    setOpen(false);
     const target = resolveAppLink(n.link);
-    if (target) {
-      setOpen(false);
-      navigate(target);
-    }
-  };
-
-  const markAllRead = async () => {
-    if (!org || unread === 0) return;
-    setBusy(true);
-    try {
-      await api.patch('/notifications/read-all', { organizationId: org.id });
-      setNotifications(notifications.map((n) => ({ ...n, isRead: true })));
-    } catch (err) {
-      console.error('Failed to mark notifications read', err);
-    } finally {
-      setBusy(false);
-    }
+    if (target) navigate(target);
   };
 
   return (
-    <div className={`sa-bell-wrap at-${placement}`} ref={wrapRef}>
+    <div ref={wrapRef}>
       <button
-        type="button"
-        className="sa-iconbtn"
-        aria-label={unread ? `Notifications, ${unread} new` : 'Notifications'}
-        aria-expanded={open}
+        type="button" className="sa-bell" aria-label={unread ? `Notifications, ${unread} new` : 'Notifications'} aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >
         <BellIcon />
-        {unread > 0 && <span className="sa-badge" aria-hidden />}
+        {unread > 0 && <span className="sa-bell-count" aria-hidden>{Math.min(9, unread)}</span>}
       </button>
       {open && (
-        <div className="sa-panel" role="dialog" aria-label="Notifications">
-          <div className="sa-panel-head">
-            <span className="sa-title">NOTIFICATIONS</span>
-            <button type="button" className="sa-linkbtn" onClick={markAllRead} disabled={busy || unread === 0}>Mark all read</button>
-          </div>
-          <PushOffer />
-          {notifications.length === 0 ? (
-            <p className="sa-empty">Nothing yet. You'll hear here when work is verified or returned.</p>
-          ) : (
-            notifications.map((n) => (
-              <button key={n.id} type="button" className={`sa-note${n.isRead ? '' : ' is-unread'}`} onClick={() => openNote(n)}>
-                <span className="sa-msg">{n.message}</span>
-                <span className="sa-meta">{fromLabel(n)} · {when(n.createdAt)}</span>
+        <div className="sa-notifs" role="dialog" aria-label="Notifications">
+          <p className="sa-notifs-head">NOTIFICATIONS</p>
+          <div className="sa-notifs-list">
+            {notifications.length === 0 ? (
+              <p className="sa-notifs-empty">Nothing yet.</p>
+            ) : notifications.slice(0, 20).map((n) => (
+              <button key={n.id} type="button" className={`sa-notif${n.isRead ? '' : ' is-unread'}`} onClick={() => openNote(n)}>
+                <span className="sa-notif-title">{n.message}</span>
+                <span className="sa-notif-sub">{fromLabel(n)} · {shortDate(n.createdAt)}</span>
               </button>
-            ))
-          )}
+            ))}
+          </div>
+          <div className="sa-notifs-foot">
+            <p className="sa-hint">You’re notified when work is verified or returned, when you get a new task or OKR, and when a review opens.</p>
+            <button type="button" className="sa-link is-underline" style={{ marginTop: 6 }} onClick={() => { setOpen(false); navigate('/settings#notif-settings'); }}>
+              Notification settings
+            </button>
+          </div>
         </div>
       )}
     </div>
   );
 }
 
-const NAV = [
-  { to: '/home', label: 'Home', Icon: HomeIcon },
-  { to: '/tasks', label: 'Tasks', Icon: TasksIcon },
-  { to: '/goals', label: 'Goals', Icon: GoalsIcon },
-  { to: '/review', label: 'Review', Icon: ReviewIcon },
-] as const;
+const DISMISS_KEY = 'apraizal.installDismissed';
+
+/** "Install Apraizal on this device": shown in the browser until it's installed or dismissed. */
+function InstallBanner() {
+  const app = useInstall();
+  const { toast } = useStaff();
+  const [dismissed, setDismissed] = useState(() => {
+    try {
+      return localStorage.getItem(DISMISS_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  if (dismissed || app.installed || (!app.canPrompt && !app.needsIosSteps)) return null;
+  const dismiss = () => {
+    setDismissed(true);
+    try {
+      localStorage.setItem(DISMISS_KEY, '1');
+    } catch {
+      // The banner comes back next time; nothing else is lost.
+    }
+    toast('No problem. You can install it any time from Settings.');
+  };
+  const install = async () => {
+    if (app.needsIosSteps) {
+      toast('In Safari, tap the Share button, then Add to Home Screen. Apraizal then opens like an app.');
+      return;
+    }
+    toast('Your browser now asks you to confirm the install. Apraizal then opens like an app.');
+    await app.install();
+  };
+  return (
+    <div role="region" aria-label="Install the app" className="sa-card sa-install">
+      <span aria-hidden="true" className="sa-install-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#E8836B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14" /></svg>
+      </span>
+      <div className="sa-install-text">
+        <p>Install Apraizal on this device</p>
+        <p className="sa-hint">You're using Apraizal in your browser. Installing adds it to your home screen or dock so you can open it in a tap and get reminders. It's the same account.</p>
+      </div>
+      <button type="button" className="sa-link" onClick={dismiss}>Not now</button>
+      <button type="button" className="sa-btn is-accent is-sm" onClick={install}>Install app</button>
+    </div>
+  );
+}
 
 function useOnline() {
   const [online, setOnline] = useState(() => navigator.onLine);
@@ -153,70 +148,87 @@ function useOnline() {
   return online;
 }
 
+/** The "Optimised classic" shell: dark sidebar, top bar with the organisation, bell and avatar. */
 export default function StaffLayout({ children }: { children: ReactNode }) {
   const online = useOnline();
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const { org, tasks } = useStaff();
   const location = useLocation();
   const navigate = useNavigate();
-  const activeCount = useMemo(() => countByStage(tasks).active, [tasks]);
+  const me = user?.id || '';
+  const [form, setForm] = useState<TaskFormRequest | null>(null);
+  const review = useReviewStatus(org?.id);
+  const openCount = useMemo(() => tasks.filter((t) => t.assigneeId === me && isOpen(stateOf(t))).length, [tasks, me]);
   const displayName = user?.name || user?.email || '';
-  const initials = initialsOf(displayName);
+  const team = teamNamesOf(org, me)[0];
+  const leads = teamLeadsOf(org, me).map((l) => l.name);
+
+  const nav = [
+    { to: '/home', label: 'Dashboard', badge: '' },
+    { to: '/goals', label: 'OKRs', badge: '' },
+    { to: '/tasks', label: 'Trackers', badge: String(openCount) },
+    { to: '/review', label: 'Self-review', badge: review === 'open' ? 'Open' : '' },
+    { to: '/settings', label: 'Settings', badge: '' },
+  ];
   const isCurrent = (to: string) => location.pathname === to || location.pathname.startsWith(`${to}/`);
-  const newTask = () => navigate('/tasks/new', { state: { from: `${location.pathname}${location.search}` } });
-  // One task on its own screen: on phones it gets the whole screen, with its own action bar instead of the tabs.
-  const focus = /^\/tasks\/(?!plan$|wrap-up$|new$)[^/]+(\/edit)?$/.test(location.pathname) || location.pathname === '/tasks/new';
+
+  const signOut = () => {
+    logout();
+    navigate('/login', { replace: true });
+  };
+
+  const openForm = useCallback((request: TaskFormRequest) => setForm(request), []);
 
   return (
-    <div className={`sa-shell${focus ? ' is-focus' : ''}`}>
-      <aside className="sa-sidebar">
-        <div className="sa-side-head">
-          <Link to="/home" className="sa-logo">Apraizal<span>.</span></Link>
-          <Notifications placement="sidebar" />
-        </div>
-        {org?.name && <p className="sa-org" title={org.name}>{org.name}</p>}
-        <nav aria-label="Main" className="sa-sidenav">
-          {NAV.map(({ to, label, Icon }) => (
-            <Link key={to} to={to} aria-current={isCurrent(to) ? 'page' : undefined}>
-              <Icon size={20} />
-              {label}
-              {to === '/tasks' && activeCount > 0 && <span className="sa-count" aria-label={`${activeCount} active`}>{activeCount}</span>}
-            </Link>
-          ))}
-        </nav>
-        <Link to="/settings" className="sa-me" aria-current={isCurrent('/settings') ? 'page' : undefined}>
-          <span className="sa-avatar" aria-hidden>{initials}</span>
-          <span>
-            <span className="sa-name">{displayName}</span>
-            <span className="sa-sub">Profile &amp; settings</span>
-          </span>
-        </Link>
-      </aside>
-
-      <div className="sa-main">
-        <header className="sa-topbar">
-          <Link to="/home" className="sa-logo">Apraizal<span>.</span></Link>
-          <div className="sa-topbar-tools">
-            <Notifications placement="topbar" />
-            <Link to="/settings" className="sa-avatar is-dark" aria-label="Profile and settings">{initials}</Link>
-          </div>
-        </header>
-        {!online && (
-          <p className="sa-offline" role="status">You're offline. You can look around, but changes won't save until you're back online.</p>
-        )}
-        <main className="sa-content" id="main">{children}</main>
-      </div>
-
-      <button type="button" className="sa-fab" aria-label="New task" onClick={newTask}><PlusIcon /></button>
-
-      <nav aria-label="Main" className="sa-tabbar">
-        {NAV.map(({ to, label, Icon }) => (
-          <Link key={to} to={to} aria-current={isCurrent(to) ? 'page' : undefined}>
-            <Icon />
-            {label}
+    <TaskFormContext.Provider value={openForm}>
+      <div className="sa-shell">
+        <aside className="sa-side">
+          <Link to="/home" className="sa-brand" aria-label="Apraizal dashboard">
+            <span className="sa-brand-name">Apraizal<span>.</span></span>
+            <span className="sa-brand-tag">REC</span>
           </Link>
-        ))}
-      </nav>
-    </div>
+          <nav aria-label="Main" className="sa-nav">
+            {nav.map((n) => (
+              <Link key={n.to} to={n.to} aria-current={isCurrent(n.to) ? 'page' : undefined}>
+                {n.label}
+                {n.badge && n.badge !== '0' && <span className="sa-nav-badge">{n.badge}</span>}
+              </Link>
+            ))}
+          </nav>
+          <div className="sa-side-foot">
+            <p>
+              Team member{team ? ` · ${team}` : ''}<br />
+              {leads.length ? `Team lead: ${leads.join(', ')}` : 'No team lead yet'}<br />
+              Role set by your admin
+            </p>
+            <button type="button" className="sa-signout" onClick={signOut}>Sign out</button>
+          </div>
+        </aside>
+
+        <div className="sa-body">
+          <header className="sa-top">
+            <span className="sa-org" title={org?.name}>{org?.name}</span>
+            <Notifications />
+            <Link to="/settings" className="sa-avatar" aria-label="Profile and settings">{initialsOf(displayName)}</Link>
+          </header>
+          {!online && (
+            <p className="sa-offline" role="status">You're offline. You can look around, but changes won't save until you're back online.</p>
+          )}
+          <main className="sa-content" id="main">
+            <div className="sa-wrap">
+              <InstallBanner />
+              {children}
+            </div>
+          </main>
+        </div>
+      </div>
+      {form && (
+        <TaskForm
+          key={form.mode === 'edit' ? form.task.id : 'new'}
+          request={form}
+          onClose={() => setForm(null)}
+        />
+      )}
+    </TaskFormContext.Provider>
   );
 }

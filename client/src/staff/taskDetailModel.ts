@@ -49,26 +49,20 @@ export function helpersFor(org: StaffOrg | null | undefined, userId: string | nu
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** "Chinedu Eze, team lead", or who decided, once someone has. */
-export function reviewerText(
-  org: StaffOrg | null | undefined,
-  task: { assigneeId?: string | null; approvedById?: string | null; approvalStatus?: string | null },
-) {
-  const decided = (task.approvalStatus === 'APPROVED' || task.approvalStatus === 'REJECTED') && task.approvedById;
-  if (decided) {
-    const name = nameOf(org, task.approvedById);
-    if (name) return name;
-  }
-  const leads = teamLeadsOf(org, task.assigneeId);
-  if (leads.length === 1) return `${leads[0].name}, team lead`;
-  if (leads.length > 1) return `${leads.map((l) => firstNameOf(l.name)).join(' or ')}, team leads`;
-  return 'An admin';
+/** Who verifies the person's work, for sentences: "Chinedu Eze", "your team lead" (several), or "your admin" (none). */
+export function reviewerName(org: StaffOrg | null | undefined, assigneeId: string | null | undefined) {
+  const leads = teamLeadsOf(org, assigneeId);
+  if (leads.length === 1) return leads[0].name;
+  return leads.length > 1 ? 'your team lead' : 'your admin';
 }
 
-/** Short name for sentences: "Chinedu", or "your team lead". */
-export function reviewerFirstName(org: StaffOrg | null | undefined, assigneeId: string | null | undefined) {
-  const leads = teamLeadsOf(org, assigneeId);
-  return leads.length === 1 ? firstNameOf(leads[0].name) : 'your team lead';
+/** The names of the person's teams, primary team first. */
+export function teamNamesOf(org: StaffOrg | null | undefined, userId: string | null | undefined): string[] {
+  type Named = { primaryTeam?: { name?: string } | null; teams?: Array<{ id: string; name?: string }> };
+  const member = membersOf(org).find((m) => m.userId === userId) as (Omit<Member, 'teams'> & Named) | undefined;
+  if (!member) return [];
+  const names = [member.primaryTeam?.name, ...(member.teams || []).map((t) => t.name)].filter((n): n is string => Boolean(n));
+  return [...new Set(names)];
 }
 
 /** Mentions are stored as @[Name](user:id); people should just see @Name. */
