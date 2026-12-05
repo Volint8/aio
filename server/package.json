@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --require ts-node/register --test \"src/**/*.test.ts\"",
     "dev": "nodemon --exec ts-node src/index.ts",
     "build": "tsc",
     "start": "npx prisma generate && npx prisma migrate deploy && node dist/index.js",
