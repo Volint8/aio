@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
 import "../styles/LoginPage.css";
 import { PasswordInput } from "../components/common/PasswordInput";
+import type { ApiError } from '../types';
 
 const InviteAcceptPage = () => {
   const [name, setName] = useState("");
@@ -40,7 +41,8 @@ const InviteAcceptPage = () => {
 
       localStorage.setItem("pendingAuthEmail", initRes.email);
       navigate("/confirm-otp", { state: { email: initRes.email } });
-    } catch (err: any) {
+    } catch (caught) {
+      const err = caught as ApiError;
       const errorData = err.response?.data?.error;
       const message =
         typeof errorData === "object" ? errorData.message : errorData;

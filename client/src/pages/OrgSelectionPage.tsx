@@ -5,6 +5,7 @@ import { useAuth } from "../context/useAuth";
 import ErrorDialog from "../components/ErrorDialog";
 import CustomSelect from "../components/common/CustomSelect";
 import "../styles/OrgSelection.css";
+import type { ApiError } from '../types';
 
 interface Organization {
   id: string;
@@ -92,7 +93,8 @@ const OrgSelectionPage = () => {
       setNewOrgName("");
       setShowCreateModal(false);
       fetchOrganizations();
-    } catch (error: any) {
+    } catch (caught) {
+      const error = caught as ApiError;
       const errorData = error.response?.data?.error;
       const message =
         typeof errorData === "object" ? errorData.message : errorData;
@@ -122,7 +124,8 @@ const OrgSelectionPage = () => {
       setTeamMembers(res.data.members || []);
       const invitesRes = await api.get(`/orgs/${org.id}/invites`);
       setInvites(invitesRes.data || []);
-    } catch (error: any) {
+    } catch (caught) {
+      const error = caught as ApiError;
       const errorData = error.response?.data?.error;
       const message =
         typeof errorData === "object" ? errorData.message : errorData;
@@ -169,7 +172,8 @@ const OrgSelectionPage = () => {
       if (changedMember?.userId === user?.id && res.data.role !== "ADMIN") {
         await closeManageTeam();
       }
-    } catch (error: any) {
+    } catch (caught) {
+      const error = caught as ApiError;
       const errorData = error.response?.data?.error;
       const message =
         typeof errorData === "object" ? errorData.message : errorData;
@@ -196,7 +200,8 @@ const OrgSelectionPage = () => {
         `/orgs/${selectedOrgForTeam.id}/invites`,
       );
       setInvites(invitesRes.data || []);
-    } catch (error: any) {
+    } catch (caught) {
+      const error = caught as ApiError;
       const errorData = error.response?.data?.error;
       const message =
         typeof errorData === "object" ? errorData.message : errorData;

@@ -3,6 +3,8 @@ import { useAuth } from "../context/useAuth";
 import { useNavigate, useLocation } from "react-router-dom";
 import "../styles/LoginPage.css"; // Reusing login styles for consistency
 
+import type { ApiError } from '../types';
+
 const OTPPage = () => {
   const [otp, setOtp] = useState("");
   const [error, setError] = useState("");
@@ -38,7 +40,8 @@ const OTPPage = () => {
       // Clear pending email
       localStorage.removeItem("pendingAuthEmail");
       navigate("/dashboard");
-    } catch (err: any) {
+    } catch (caught) {
+      const err = caught as ApiError;
       const errorData = err.response?.data?.error;
       const message =
         typeof errorData === "object" ? errorData.message : errorData;
@@ -58,7 +61,8 @@ const OTPPage = () => {
     try {
       await resendOtp(email);
       setSuccess("A new code has been sent to your email!");
-    } catch (err: any) {
+    } catch (caught) {
+      const err = caught as ApiError;
       const errorData = err.response?.data?.error;
       const message =
         typeof errorData === "object" ? errorData.message : errorData;

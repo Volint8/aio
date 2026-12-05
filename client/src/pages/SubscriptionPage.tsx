@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { getCurrentSubscription, cancelSubscription, type Subscription } from '../services/subscriptionService';
 import PricingGrid, { type TierOption } from '../components/pricing/PricingGrid';
 import { initializePayment, redirectToPaystack } from '../services/paymentService';
+import { apiErrorText, type ApiError } from '../types';
 
 interface SubscriptionPageProps {
   organizationId: string;
@@ -49,7 +50,8 @@ const SubscriptionPage: React.FC<SubscriptionPageProps> = ({ organizationId }) =
           setSelectedTier(currentTier);
         }
       }
-    } catch (err: any) {
+    } catch (caught) {
+      const err = caught as ApiError;
       setError('Failed to load subscription');
       console.error(err);
     } finally {
@@ -71,8 +73,9 @@ const SubscriptionPage: React.FC<SubscriptionPageProps> = ({ organizationId }) =
       await cancelSubscription(organizationId);
       setSuccessMessage('Subscription cancelled successfully. You will have access until the end of your billing period.');
       loadSubscription();
-    } catch (err: any) {
-      setError(err.response?.data?.error || 'Failed to cancel subscription');
+    } catch (caught) {
+      const err = caught as ApiError;
+      setError(apiErrorText(err) || 'Failed to cancel subscription');
     } finally {
       setCancelling(false);
     }
@@ -97,8 +100,8 @@ const SubscriptionPage: React.FC<SubscriptionPageProps> = ({ organizationId }) =
       .then((response) => {
         redirectToPaystack(response.authorizationUrl);
       })
-      .catch((err: any) => {
-        setError(err.response?.data?.error || 'Failed to initialize payment');
+      .catch((err: ApiError) => {
+        setError(apiErrorText(err) || 'Failed to initialize payment');
       });
   };
 

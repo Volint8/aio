@@ -1,6 +1,6 @@
 import { useCallback, useRef } from 'react';
 
-export default function useDebouncedCallback<T extends (...args: any[]) => any>(cb: T, wait = 800) {
+export default function useDebouncedCallback<T extends (...args: never[]) => unknown>(cb: T, wait = 800) {
     const lastCallRef = useRef<number | null>(null);
 
     return useCallback(((...args: Parameters<T>) => {

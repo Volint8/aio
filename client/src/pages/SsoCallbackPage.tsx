@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
+import { apiErrorText, type ApiError } from '../types';
 
 export default function SsoCallbackPage() {
   const [searchParams] = useSearchParams();
@@ -29,13 +30,14 @@ export default function SsoCallbackPage() {
       try {
         await completeSsoLogin(token);
         navigate("/dashboard", { replace: true });
-      } catch (exchangeError: any) {
+      } catch (caught) {
+        const exchangeError = caught as ApiError;
         if (!isMounted) {
           return;
         }
 
         setError(
-          exchangeError?.response?.data?.error ||
+          apiErrorText(exchangeError) ||
             exchangeError?.message ||
             "Unable to complete SSO sign in.",
         );

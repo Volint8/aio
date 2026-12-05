@@ -59,7 +59,19 @@ export interface ActivityLog {
     userId?: string;
     action: string;
     description: string;
-    metadata?: any;
+    metadata?: Record<string, unknown> | null;
     createdAt: string;
     user?: User;
 }
+
+/** What a failed API call carries, as the pages read it. */
+export type ApiError = {
+    message?: string;
+    response?: { status?: number; data?: { error?: string | { message?: string } } };
+};
+
+/** The server's error message from a failed API call, if it sent one. */
+export const apiErrorText = (err: ApiError | null | undefined): string | undefined => {
+    const e = err?.response?.data?.error;
+    return typeof e === 'string' ? e : e?.message;
+};

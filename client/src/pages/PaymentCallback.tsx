@@ -1,25 +1,18 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { verifyPaymentPublic } from '../services/paymentService';
+import { apiErrorText, type ApiError } from '../types';
 
 const PaymentCallback: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
-  const [message, setMessage] = useState('');
-  const [reference, setReference] = useState<string | null>(null);
+  const reference = new URLSearchParams(location.search).get('reference');
+  const [status, setStatus] = useState<'loading' | 'success' | 'error'>(reference ? 'loading' : 'error');
+  const [message, setMessage] = useState(reference ? '' : 'No payment reference found');
 
   useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    const ref = params.get('reference');
-
-    if (!ref) {
-      setStatus('error');
-      setMessage('No payment reference found');
-      return;
-    }
-
-    setReference(ref);
+    const ref = reference;
+    if (!ref) return;
 
     const verifyPayment = async () => {
       try {
@@ -37,15 +30,16 @@ const PaymentCallback: React.FC = () => {
           setStatus('error');
           setMessage('Payment verification failed. Please contact support.');
         }
-      } catch (err: any) {
+      } catch (caught) {
+        const err = caught as ApiError;
         console.error('Payment verification error:', err);
         setStatus('error');
-        setMessage(err.response?.data?.error || 'Payment verification failed. Please contact support.');
+        setMessage(apiErrorText(err) || 'Payment verification failed. Please contact support.');
       }
     };
 
     verifyPayment();
-  }, [location.search, navigate]);
+  }, [reference, navigate]);
 
   return (
     <div style={{
