@@ -18,13 +18,19 @@ export type ServerTask = {
   approvedById?: string | null;
   completedAt?: string | null;
   loggedAfterFact?: boolean;
+  createdByUserId?: string | null;
   assigneeId?: string | null;
   supporterId?: string | null;
   assignee?: { id: string; name: string | null; email: string } | null;
   supporter?: { id: string; name: string | null; email: string } | null;
   createdBy?: { id: string; name: string | null; email: string } | null;
-  attachments?: Array<{ id: string }>;
+  attachments?: Array<{
+    id: string; type?: string | null; fileName?: string | null; filePath?: string | null; url?: string | null; createdAt?: string;
+  }>;
+  comments?: Array<{ id: string; content: string; createdAt: string; user?: { id: string; name: string | null; email: string } | null }>;
   krImpacts?: Array<{
+    okrKeyResultId?: string;
+    actualValue?: number | null;
     okrKeyResult?: { id: string; title: string; okr?: { id: string; title: string } | null } | null;
   }>;
 };

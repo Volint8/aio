@@ -28,3 +28,16 @@ test('refuses junk', () => {
     assert.ok('error' in parseCompletionDate(v, now), String(v));
   }
 });
+
+test('evidence links: web addresses only', async () => {
+  const { parseEvidenceLink } = await import('./task.controller');
+  assert.deepEqual(parseEvidenceLink('https://docs.example.com/a?b=1'), { url: 'https://docs.example.com/a?b=1' });
+  assert.deepEqual(parseEvidenceLink('  drive.example.com/file  '), { url: 'https://drive.example.com/file' });
+  assert.ok('error' in parseEvidenceLink('javascript:alert(1)'));
+  assert.ok('error' in parseEvidenceLink('JavaScript:alert(1)'));
+  assert.ok('error' in parseEvidenceLink('data:text/html,hi'));
+  assert.ok('error' in parseEvidenceLink('notalink'));
+  assert.ok('error' in parseEvidenceLink(''));
+  assert.ok('error' in parseEvidenceLink(undefined));
+  assert.ok('error' in parseEvidenceLink(`https://a.example/${'x'.repeat(2100)}`));
+});

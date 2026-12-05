@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { getTasks, createTask, getTaskById, updateTask, deleteTask, duplicateTask, addComment, getStats, uploadAttachment, addLinkAttachment, getMemberStats, getTeamDistribution, deleteComment, deleteAttachment, restoreTask, submitWork, getSubmissions, reviewSubmission, getActivityTimeline, getTaskKrImpacts, upsertTaskKrImpacts } from '../controllers/task.controller';
 import { authenticateToken } from '../middleware/auth.middleware';
-import { upload } from '../middleware/upload.middleware';
+import { uploadSingle } from '../middleware/upload.middleware';
 
 const router = Router();
 
@@ -23,7 +23,7 @@ router.put('/:id', authenticateToken, updateTask);
 router.delete('/:id', authenticateToken, deleteTask);
 router.post('/:id/comments', authenticateToken, addComment);
 router.delete('/comments/:commentId', authenticateToken, deleteComment);
-router.post('/:id/attachments', authenticateToken, upload.single('file'), uploadAttachment);
+router.post('/:id/attachments', authenticateToken, uploadSingle('file'), uploadAttachment);
 router.post('/:id/attachments/link', authenticateToken, addLinkAttachment);
 router.delete('/attachments/:attachmentId', authenticateToken, deleteAttachment);
 

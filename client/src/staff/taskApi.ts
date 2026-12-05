@@ -45,3 +45,33 @@ export const setTaskStatus = (taskId: string, status: 'CREATED' | 'IN_PROGRESS' 
 /** Moves the due day; null clears it. */
 export const setTaskDue = (taskId: string, dueDay: string | null) =>
   api.put(`/tasks/${taskId}`, { dueDate: dueDay });
+
+/** Any of the fields a member can change on their own task. */
+export type TaskPatch = {
+  title?: string;
+  description?: string;
+  dueDate?: string | null;
+  priority?: 'LOW' | 'MEDIUM' | 'HIGH';
+  supporterId?: string | null;
+};
+export const updateTask = (taskId: string, patch: TaskPatch) => api.put(`/tasks/${taskId}`, patch);
+
+/** Links the task to one key result, or to none. Replaces any earlier link. */
+export const linkKeyResult = (taskId: string, keyResultId: string | null) =>
+  api.put(`/tasks/${taskId}/kr-impacts`, { impacts: keyResultId ? [{ okrKeyResultId: keyResultId, actualValue: 0 }] : [] });
+
+export const fetchTask = (taskId: string) => api.get<ServerTask>(`/tasks/${taskId}`).then((res) => res.data);
+export const fetchActivity = (taskId: string) => api.get(`/tasks/${taskId}/activity`).then((res) => (Array.isArray(res.data) ? res.data : []));
+
+export const duplicateTask = (taskId: string) => api.post<ServerTask>(`/tasks/${taskId}/duplicate`).then((res) => res.data);
+export const deleteTask = (taskId: string) => api.delete(`/tasks/${taskId}`);
+export const addComment = (taskId: string, content: string) => api.post(`/tasks/${taskId}/comments`, { content: content.trim() });
+
+export const addEvidenceLink = (taskId: string, url: string, name?: string) =>
+  api.post(`/tasks/${taskId}/attachments/link`, { url: url.trim(), fileName: name?.trim() || undefined });
+
+export const uploadEvidence = (taskId: string, file: File) => {
+  const form = new FormData();
+  form.append('file', file);
+  return api.post(`/tasks/${taskId}/attachments`, form);
+};

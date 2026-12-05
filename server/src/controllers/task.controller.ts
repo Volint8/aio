@@ -244,6 +244,26 @@ const ensureTaskIsActive = (task: { deletedAt: Date | null }) => {
     return !task.deletedAt;
 };
 
+/** Evidence links must be ordinary web addresses, so a link can never run script when someone opens it. */
+export const parseEvidenceLink = (value: unknown): { url: string } | { error: string } => {
+    if (typeof value !== 'string' || !value.trim()) return { error: 'Add the link to your evidence.' };
+    let text = value.trim();
+    if (!/^[a-z][a-z0-9+.-]*:/i.test(text)) text = `https://${text}`;
+    if (text.length > 2000) return { error: 'That link is too long.' };
+    try {
+        const parsed = new URL(text);
+        if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+            return { error: 'Use a web link that starts with https://' };
+        }
+        if (!parsed.hostname || (!parsed.hostname.includes('.') && parsed.hostname !== 'localhost')) {
+            return { error: "That doesn't look like a web link." };
+        }
+        return { url: parsed.toString() };
+    } catch {
+        return { error: "That doesn't look like a web link." };
+    }
+};
+
 const resolveTaskTeamContext = async (params: {
     organizationId: string;
     assigneeId: string;
@@ -873,6 +893,11 @@ export const updateTask = async (req: Request, res: Response) => {
             if (!canBeReviewed) {
                 return res.status(400).json({ error: 'Only completed tasks pending approval or tasks requiring team lead review can be reviewed' });
             }
+        }
+
+        // Verified work is settled: only a reviewer can reopen it.
+        if (status && status !== task.status && !isReviewer && task.approvalStatus === 'APPROVED') {
+            return res.status(403).json({ error: 'This task is verified. Ask your team lead if it needs reopening.' });
         }
 
         if (status) {
@@ -1686,9 +1711,11 @@ export const addLinkAttachment = async (req: Request, res: Response) => {
         const id = req.params.id as string;
         const { url, fileName } = req.body as { url?: string; fileName?: string };
 
-        if (!url) {
-            return res.status(400).json({ error: 'URL is required' });
+        const link = parseEvidenceLink(url);
+        if ('error' in link) {
+            return res.status(400).json({ error: link.error });
         }
+        const linkName = typeof fileName === 'string' && fileName.trim() ? fileName.trim().slice(0, 200) : null;
 
         const task = await prisma.task.findUnique({
             where: { id },
@@ -1703,7 +1730,7 @@ export const addLinkAttachment = async (req: Request, res: Response) => {
             return res.status(400).json({ error: 'Task is in Recently Deleted' });
         }
 
-        const membership = await getMembershipWithTeams(prisma, userId, task.organizationId);
+        const membership = await ensureMembershipOrAssignment(userId, task.organizationId, task as any);
 
         if (!membership) {
             return res.status(403).json({ error: 'Access denied' });
@@ -1712,8 +1739,8 @@ export const addLinkAttachment = async (req: Request, res: Response) => {
         const attachment = await prisma.attachment.create({
             data: {
                 type: 'LINK',
-                fileName: fileName || null,
-                url,
+                fileName: linkName,
+                url: link.url,
                 taskId: id
             }
         });
@@ -1724,8 +1751,8 @@ export const addLinkAttachment = async (req: Request, res: Response) => {
                 taskId: id,
                 userId,
                 action: 'ATTACHMENT_ADDED',
-                description: `Added link: ${fileName || url}`,
-                metadata: { attachmentId: attachment.id, url }
+                description: `Added link: ${linkName || link.url}`,
+                metadata: { attachmentId: attachment.id, url: link.url }
             }
         });
 
@@ -2607,6 +2634,10 @@ export const duplicateTask = async (req: Request, res: Response) => {
             return res.status(404).json({ error: 'Task not found' });
         }
 
+        if (!ensureTaskIsActive(originalTask)) {
+            return res.status(400).json({ error: 'Task is in Recently Deleted' });
+        }
+
         const membership = await prisma.organizationMember.findUnique({
             where: {
                 userId_organizationId: {
@@ -2635,6 +2666,16 @@ export const duplicateTask = async (req: Request, res: Response) => {
                     status: 'CREATED',
                     alertTeamLead: originalTask.alertTeamLead,
                     approvalStatus: 'NOT_SUBMITTED'
+                }
+            });
+
+            await tx.activityLog.create({
+                data: {
+                    taskId: created.id,
+                    userId,
+                    action: 'TASK_CREATED',
+                    description: `Duplicated from “${originalTask.title}”`,
+                    metadata: { duplicatedFrom: originalTask.id }
                 }
             });
 

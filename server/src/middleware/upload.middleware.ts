@@ -1,4 +1,5 @@
 import multer from 'multer';
+import type { NextFunction, Request, Response } from 'express';
 import path from 'path';
 import fs from 'fs';
 
@@ -27,7 +28,7 @@ const fileFilter = (req: any, file: any, cb: any) => {
         file.mimetype === 'text/plain') {
         cb(null, true);
     } else {
-        cb(new Error('Invalid file type'), false);
+        cb(new Error('INVALID_FILE_TYPE'), false);
     }
 };
 
@@ -38,3 +39,20 @@ export const upload = multer({
         fileSize: 5 * 1024 * 1024 // 5MB limit
     }
 });
+
+/** One file under the given field, with upload problems answered as readable JSON instead of a server error. */
+export const uploadSingle = (field: string) => (req: Request, res: Response, next: NextFunction) => {
+    upload.single(field)(req, res, (error: unknown) => {
+        if (!error) return next();
+        if (error instanceof multer.MulterError) {
+            const message = error.code === 'LIMIT_FILE_SIZE'
+                ? 'That file is over 5 MB. Try a smaller file, or add a link instead.'
+                : 'That upload did not work. Try again with one file.';
+            return res.status(400).json({ error: message });
+        }
+        if (error instanceof Error && error.message === 'INVALID_FILE_TYPE') {
+            return res.status(400).json({ error: 'Upload a PDF, Word document, text file or image.' });
+        }
+        return next(error);
+    });
+};
