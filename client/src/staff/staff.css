@@ -757,3 +757,27 @@ input:focus-visible + .sa-add-evidence, input:focus-visible + .sa-file-btn { out
   .sa-review-card, .sa-self-body { padding: 16px; }
   .sa-self-foot .sa-btn { flex: 1 1 0; }
 }
+
+/* ---------- Settings ---------- */
+
+.sa .sa-settings-h1 { font-size: 30px; letter-spacing: -0.5px; margin-bottom: 18px; }
+.sa-settings { display: flex; flex-direction: column; gap: 14px; }
+.sa-settings-section { padding: 20px 22px; display: flex; flex-direction: column; gap: 14px; }
+.sa .sa-settings-section h2 { font-size: 20px; }
+.sa-settings-form { display: flex; flex-direction: column; gap: 14px; }
+.sa-settings-form .sa-btn { align-self: flex-start; }
+.sa-settings-facts { margin: 0; padding: 4px 22px; }
+.sa-settings-facts div { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; font-size: 14px; }
+.sa-settings-facts div + div { border-top: 1px solid var(--sa-line-soft); }
+.sa-settings-facts dt { color: var(--sa-muted); }
+.sa-settings-facts dd { margin: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+.sa-setting-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.sa-setting-title { margin: 0 0 2px; font-size: 15px; font-weight: 600; }
+.sa-setting-row .sa-help { margin: 0; }
+.sa-signout { align-self: flex-start; color: var(--sa-red); }
+@media (max-width: 760px) {
+  .sa .sa-settings-h1 { font-size: 26px; }
+  .sa-settings-section { padding: 16px; }
+  .sa-settings-facts { padding: 4px 16px; }
+  .sa-signout { align-self: stretch; }
+}

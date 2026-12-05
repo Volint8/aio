@@ -37,6 +37,8 @@ export interface AuthContextType {
     newPassword: string,
   ) => Promise<{ message: string; token: string; user: User }>;
   logout: () => void;
+  /** Replaces the signed-in user after they edit their profile. */
+  updateUser: (user: User) => void;
   loading: boolean;
 }
 

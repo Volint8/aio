@@ -154,6 +154,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         forgotPasswordInit,
         forgotPasswordComplete,
         logout,
+        updateUser: setUser,
         loading,
       }}
     >
