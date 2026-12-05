@@ -14,12 +14,6 @@ export const weekdayIndex = (day: string) => (parse(day).getUTCDay() + 6) % 7;
 
 export const mondayOf = (day: string) => addDays(day, -weekdayIndex(day));
 
-/** Monday to Friday of the week that holds `day`. */
-export const workDays = (day: string) => {
-  const monday = mondayOf(day);
-  return [0, 1, 2, 3, 4].map((offset) => addDays(monday, offset));
-};
-
 /** The last day of the week (Sunday). */
 export const weekEndOf = (day: string) => addDays(mondayOf(day), 6);
 

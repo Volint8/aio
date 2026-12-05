@@ -24,5 +24,3 @@ export function keyResultValue(kr: KeyResult): string {
   const unit = name ? ` ${name}` : '';
   return `Now ${kr.actualValue}${unit} · target ${kr.targetValue}`;
 }
-
-export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;

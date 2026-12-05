@@ -35,7 +35,7 @@ export function useGoalSummaries(orgId: string | undefined, refreshKey = 0): Loa
   return state;
 }
 
-/** The organisation's quotes; Home shows one a day. */
+/** The organisation's quotes, newest first; the dashboard shows the newest as the thought for the week. */
 export function useQuotes(orgId: string | undefined): Quote[] {
   const [quotes, setQuotes] = useState<Quote[]>([]);
   useEffect(() => {
@@ -50,10 +50,3 @@ export function useQuotes(orgId: string | undefined): Quote[] {
   }, [orgId]);
   return quotes;
 }
-
-/** The same quote all day, a different one tomorrow. */
-export const quoteOfTheDay = (quotes: Quote[], today: string): Quote | null => {
-  if (quotes.length === 0) return null;
-  const n = Math.floor(Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1, +today.slice(8, 10)) / 86400000);
-  return quotes[((n % quotes.length) + quotes.length) % quotes.length];
-};
