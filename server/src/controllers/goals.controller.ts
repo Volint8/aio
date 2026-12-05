@@ -23,7 +23,8 @@ export const getMyGoals = async (req: Request, res: Response) => {
 
     const mine = { OR: [{ assignedUserId: userId }, { ownerIds: { array_contains: [userId] } }] };
     const okrs = await prisma.okr.findMany({
-      where: { organizationId, status: 'OPEN', keyResults: { some: mine } },
+      // ?cycles=all also returns finished goals, for looking back at earlier cycles.
+      where: { organizationId, status: req.query.cycles === 'all' ? { in: ['OPEN', 'COMPLETED'] } : 'OPEN', keyResults: { some: mine } },
       orderBy: [{ periodEnd: 'asc' }, { createdAt: 'asc' }],
       include: {
         assignments: { select: { targetType: true, targetId: true } },
@@ -71,6 +72,7 @@ export const getMyGoals = async (req: Request, res: Response) => {
         title: okr.title,
         description: okr.description,
         scope,
+        status: okr.status,
         periodStart: okr.periodStart,
         periodEnd: okr.periodEnd,
         ...score

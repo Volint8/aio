@@ -656,3 +656,31 @@ input:focus-visible + .sa-add-evidence, input:focus-visible + .sa-file-btn { out
   .sa-sheet-foot .sa-help { font-size: 13px; }
   .sa-sheet-actions .sa-btn.is-primary { flex: 1 1 auto; min-height: 52px; font-size: 16px; }
 }
+
+/* ---------- Goals ---------- */
+
+.sa-goals-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+.sa .sa-goals-head h1 { font-size: 30px; letter-spacing: -0.5px; }
+.sa-cycle { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.sa-cycle .sa-input { width: auto; min-height: 44px; padding: 0 10px; font-size: 15px; }
+.sa-goal-cards { display: flex; flex-direction: column; gap: 14px; }
+.sa-goal-card { padding: 18px 20px; }
+.sa-goal-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.sa .sa-goal-card h2 { margin-top: 4px; font-size: 21px; line-height: 1.25; }
+.sa-goal-pct { font-size: 22px; font-weight: 600; }
+.sa-goal-card .sa-bar { height: 8px; margin-top: 12px; }
+.sa-krs { list-style: none; margin: 14px 0 0; padding: 0; }
+.sa-krs > li { padding: 10px 0; border-top: 1px solid var(--sa-line-soft); }
+.sa-kr-line { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
+.sa-kr-title { font-weight: 600; }
+.sa-kr-value { flex: 0 0 auto; font-size: 13px; color: var(--sa-muted); }
+.sa-kr-tasks summary { display: inline-flex; align-items: center; min-height: 36px; font-size: 13px; font-weight: 600; color: var(--sa-text-3); cursor: pointer; }
+.sa-kr-tasks ul { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.sa-kr-tasks li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; background: var(--sa-paper); font-size: 14px; }
+.sa-kr-tasks a { color: var(--sa-ink); font-weight: 500; }
+.sa-goal-foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 6px 0 0; padding-top: 10px; border-top: 1px solid var(--sa-line-soft); font-size: 12px; color: var(--sa-muted); }
+@media (max-width: 760px) {
+  .sa .sa-goals-head h1 { font-size: 26px; }
+  .sa-goal-card { padding: 16px; }
+  .sa-kr-line { flex-direction: column; gap: 2px; }
+}
