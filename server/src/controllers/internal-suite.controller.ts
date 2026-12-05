@@ -76,7 +76,7 @@ export function buildAdminSummary(data: AdminData) {
         table: {
             title: 'Appraisal progress',
             columns: ['Staff member', 'Reviewer', 'Stage'],
-            action: 'Open appraisals',
+            action: 'Open cycle settings',
             rows,
         },
     };
@@ -113,7 +113,7 @@ export function buildStaffSummary(data: StaffData) {
         table: {
             title: 'My objectives',
             columns: ['Objective', 'Evidence', 'Due'],
-            action: 'Open my objectives',
+            action: 'Start self-review',
             rows: data.keyResults.slice(0, MAX_ROWS).map((kr) => ({
                 cells: [clip(kr.title), kr.evidence ? plural(kr.evidence, 'task') : 'None yet', day(kr.due)],
                 ok: kr.evidence > 0 && kr.approvalStatus !== 'REJECTED',

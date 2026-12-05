@@ -53,7 +53,7 @@ describe('buildAdminSummary', () => {
         ]);
         assert.equal(summary.table.title, 'Appraisal progress');
         assert.deepEqual(summary.table.columns, ['Staff member', 'Reviewer', 'Stage']);
-        assert.equal(summary.table.action, 'Open appraisals');
+        assert.equal(summary.table.action, 'Open cycle settings');
         assert.deepEqual(summary.table.rows, [
             { cells: ['Funmi Oladele', 'Emmanuel Adeyemi', 'Not started'], ok: false },
             { cells: ['tobi@lagoon.test', 'Not assigned', 'Not started'], ok: false },
@@ -107,7 +107,7 @@ describe('buildStaffSummary', () => {
         ]);
         assert.equal(summary.table.title, 'My objectives');
         assert.deepEqual(summary.table.columns, ['Objective', 'Evidence', 'Due']);
-        assert.equal(summary.table.action, 'Open my objectives');
+        assert.equal(summary.table.action, 'Start self-review');
         assert.deepEqual(summary.table.rows.map((row) => [row.cells[1], row.ok]), [
             ['3 tasks', true],
             ['1 task', true],
