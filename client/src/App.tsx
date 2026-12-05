@@ -16,6 +16,8 @@ import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import PaymentCallback from "./pages/PaymentCallback";
 import SsoCallbackPage from "./pages/SsoCallbackPage";
 import Layout from "./components/common/Layout";
+import StaffApp from "./staff/StaffApp";
+import { staffRoutes } from "./staff/routes";
 
 const ProtectedRoute = ({ children }: { children: ReactElement }) => {
   const { user, loading } = useAuth();
@@ -65,6 +67,15 @@ function AppRoutes() {
           </ProtectedRoute>
         }
       />
+      <Route
+        element={
+          <ProtectedRoute>
+            <StaffApp />
+          </ProtectedRoute>
+        }
+      >
+        {staffRoutes}
+      </Route>
       <Route path="/" element={<LandingPage />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

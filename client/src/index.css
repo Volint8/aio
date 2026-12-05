@@ -2,18 +2,18 @@
 
 :root {
   /* Field Record Token System */
-  --color-ink: #151A23;
-  --color-fog: #EEF0EC;
+  --color-ink: #161B22;
+  --color-fog: #ECEDE7;
   --color-card: #FFFFFF;
-  --color-vermilion: #E14B2A;
-  --color-vermilion-hover: #C83C1D;
+  --color-vermilion: #CC3D20;
+  --color-vermilion-hover: #B3321A;
   --color-vermilion-subtle: #FDF2F0;
   --color-ledger: #1F6F4A;
   --color-ledger-subtle: #EBF5F0;
   --color-signal: #D89A1D;
   --color-signal-subtle: #FDF8EC;
-  --color-slate: #5B6470;
-  --color-line: #D8DBD3;
+  --color-slate: #5A6270;
+  --color-line: #D9DBD3;
 
   /* Legacy Mapping for Seamless App Integration */
   --primary-blue: var(--color-ink);
