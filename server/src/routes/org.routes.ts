@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { getMySelfReview, listSelfReviews, saveMySelfReview, submitMySelfReview } from '../controllers/selfReview.controller';
 import { getMyGoals } from '../controllers/goals.controller';
 import {
     getOrgs,
@@ -73,6 +74,10 @@ router.post('/', authenticateToken, createOrg);
 router.patch('/:id', authenticateToken, updateOrg);
 router.get('/:id', authenticateToken, getOrgById);
 router.get('/:id/my-goals', authenticateToken, getMyGoals);
+router.get('/:id/self-review', authenticateToken, getMySelfReview);
+router.put('/:id/self-review', authenticateToken, saveMySelfReview);
+router.post('/:id/self-review/submit', authenticateToken, submitMySelfReview);
+router.get('/:id/self-reviews', authenticateToken, listSelfReviews);
 router.post('/:id/members', authenticateToken, addMember);
 router.patch('/:id/members/:memberId/role', authenticateToken, updateMemberRole);
 router.post('/:id/invites', authenticateToken, createInvite);

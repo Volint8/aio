@@ -49,6 +49,7 @@ model User {
   weeklyPrompts             Boolean              @default(true) // Monday plan and Friday wrap-up reminders
   pushSubscriptions         PushSubscription[]
   weeklyPromptLogs          WeeklyPromptLog[]
+  selfReviews               SelfReview[]
 }
 
 model Organization {
@@ -66,6 +67,7 @@ model Organization {
   okrs             Okr[]
   appraisals       Appraisal[]
   appraisalBatches AppraisalBatch[]
+  selfReviews      SelfReview[]
   clients          Client[]
   notifications    Notification[]
   quotes           Quote[]
@@ -510,4 +512,23 @@ model WeeklyPromptLog {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, kind, weekKey])
+}
+
+/// A member's own review of a cycle: a rating and notes per goal, then a reflection, sent to their team lead.
+model SelfReview {
+  id             String       @id @default(uuid())
+  organizationId String
+  userId         String
+  cycle          String // e.g. "2026"
+  status         String       @default("DRAFT") // DRAFT, SUBMITTED
+  ratings        Json         @default("[]") // [{ goalId, goalTitle, rating, achieved, blockers, evidenceIds }]
+  reflection     Json         @default("{}") // { proudOf, differently, support }
+  submittedAt    DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, organizationId, cycle])
+  @@index([organizationId, cycle, status])
 }

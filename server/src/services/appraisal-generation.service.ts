@@ -369,10 +369,11 @@ const buildOkrImpact = async (params: {
   const overdueCutoff = startOfToday();
   const [allTasks, completedTasks, overdueTasks, generalTaskCount, completedGeneralTaskCount, rawDeadlineShifts] = await Promise.all([
     prisma.task.count({ where: taskWhere }),
-    prisma.task.count({ where: { ...taskWhere, status: 'COMPLETED' } }),
-    prisma.task.count({ where: { ...taskWhere, status: { not: 'COMPLETED' }, dueDate: { lt: overdueCutoff } } }),
+    // Only verified work counts as done, as on the staff app's Home and Goals.
+    prisma.task.count({ where: { ...taskWhere, approvalStatus: 'APPROVED' } }),
+    prisma.task.count({ where: { ...taskWhere, approvalStatus: { not: 'APPROVED' }, status: { not: 'CANCELLED' }, dueDate: { lt: overdueCutoff } } }),
     prisma.task.count({ where: { ...taskWhere, krImpacts: { none: {} } } }),
-    prisma.task.count({ where: { ...taskWhere, status: 'COMPLETED', krImpacts: { none: {} } } }),
+    prisma.task.count({ where: { ...taskWhere, approvalStatus: 'APPROVED', krImpacts: { none: {} } } }),
     prisma.activityLog.findMany({
       where: {
         action: 'TASK_UPDATED',

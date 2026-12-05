@@ -5,6 +5,8 @@ import PlanWeek from './pages/PlanWeek';
 import WrapUp from './pages/WrapUp';
 import Tasks from './pages/Tasks';
 import Goals from './pages/Goals';
+import Review from './pages/Review';
+import SelfReview from './pages/SelfReview';
 
 /** The staff app's screens. Mounted inside <StaffApp /> by App.tsx. */
 export const staffRoutes = (
@@ -17,7 +19,8 @@ export const staffRoutes = (
     <Route path="/tasks/:taskId" element={<Tasks />} />
     <Route path="/tasks/:taskId/edit" element={<Tasks mode="edit" />} />
     <Route path="/goals" element={<Goals />} />
-    <Route path="/review" element={<Placeholder title="My review" />} />
+    <Route path="/review" element={<Review />} />
+    <Route path="/review/self" element={<SelfReview />} />
     <Route path="/settings" element={<Placeholder title="Profile & settings" />} />
   </>
 );

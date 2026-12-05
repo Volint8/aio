@@ -2858,11 +2858,13 @@ export const generateAppraisal = async (req: Request, res: Response) => {
     const overdueCutoff = startOfToday();
     const [allTasks, completedTasks, overdueTasks] = await Promise.all([
       prisma.task.count({ where: taskWhere }),
-      prisma.task.count({ where: { ...taskWhere, status: { in: completedTaskStatuses } } }),
+      // Only verified work counts as done.
+      prisma.task.count({ where: { ...taskWhere, approvalStatus: 'APPROVED' } }),
       prisma.task.count({
         where: {
           ...taskWhere,
-          status: { notIn: completedTaskStatuses },
+          approvalStatus: { not: 'APPROVED' },
+          status: { not: 'CANCELLED' },
           dueDate: { lt: overdueCutoff }
         }
       })
@@ -2879,7 +2881,7 @@ export const generateAppraisal = async (req: Request, res: Response) => {
       prisma.task.count({
         where: {
           ...taskWhere,
-          status: { in: completedTaskStatuses },
+          approvalStatus: 'APPROVED',
           krImpacts: { none: {} }
         }
       })
