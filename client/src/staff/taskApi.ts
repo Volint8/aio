@@ -17,6 +17,7 @@ export type NewTask = {
   dueDay?: string | null;
   keyResultId?: string | null;
   priority?: 'LOW' | 'MEDIUM' | 'HIGH';
+  supporterId?: string | null;
   /** YYYY-MM-DD: logs work that is already done and sends it for review. */
   completedOn?: string | null;
 };
@@ -30,6 +31,7 @@ export async function createTask(input: NewTask): Promise<ServerTask> {
     dueDate: input.dueDay || undefined,
     keyResultId: input.keyResultId || undefined,
     priority: input.priority,
+    supporterId: input.supporterId || undefined,
     completedAt: input.completedOn || undefined,
   });
   return res.data;

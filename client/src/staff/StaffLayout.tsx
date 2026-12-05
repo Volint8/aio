@@ -163,10 +163,12 @@ export default function StaffLayout({ children }: { children: ReactNode }) {
   const displayName = user?.name || user?.email || '';
   const initials = initialsOf(displayName);
   const isCurrent = (to: string) => location.pathname === to || location.pathname.startsWith(`${to}/`);
-  const newTask = () => navigate('/tasks/new', { state: { from: location.pathname } });
+  const newTask = () => navigate('/tasks/new', { state: { from: `${location.pathname}${location.search}` } });
+  // One task on its own screen: on phones it gets the whole screen, with its own action bar instead of the tabs.
+  const focus = /^\/tasks\/(?!plan$|wrap-up$|new$)[^/]+(\/edit)?$/.test(location.pathname) || location.pathname === '/tasks/new';
 
   return (
-    <div className="sa-shell">
+    <div className={`sa-shell${focus ? ' is-focus' : ''}`}>
       <aside className="sa-sidebar">
         <div className="sa-side-head">
           <Link to="/home" className="sa-logo">Apraizal<span>.</span></Link>
