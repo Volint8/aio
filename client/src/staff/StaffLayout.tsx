@@ -26,7 +26,7 @@ const BellIcon = () => (
 const NOTIF_HINT = {
   member: 'You’re notified when work is verified or returned, when you get a new task or OKR, and when a review opens.',
   lead: 'You’re notified when your team submits work, adds tasks to OKRs, or sends a self-review.',
-  admin: 'You’re notified when team leads submit work, when self-reviews come in and when the cycle changes.',
+  admin: 'You’re notified when team leads submit work, when seats run low and when appraisals are ready.',
 };
 
 function Notifications() {

@@ -52,7 +52,7 @@ function Quotes() {
 
   const add = async (e: FormEvent) => {
     e.preventDefault();
-    if (!text.trim()) return setError('Write the quote or announcement first.');
+    if (!text.trim()) return setError('Write the quote first.');
     if (!org || busy) return;
     setBusy('add');
     setError('');
@@ -60,7 +60,7 @@ function Quotes() {
       await api.post(`/orgs/${org.id}/quotes`, { text: text.trim(), author: author.trim() || undefined });
       setText('');
       setAuthor('');
-      toast('Quote added. It’s on everyone’s dashboard now.');
+      toast('Quote added. It now shows on everyone’s dashboard.');
       quotes.reload();
     } catch (err) {
       setError(errorText(err, 'The quote didn’t save. Try again.'));
@@ -88,9 +88,9 @@ function Quotes() {
       <h2 className="sa-serif" style={{ margin: '0 0 6px', fontSize: 19 }}>Quotes</h2>
       <p className="sa-hint" style={{ margin: '0 0 12px' }}>The newest quote shows on everyone’s dashboard. Add one each week to keep it fresh.</p>
       <form onSubmit={(e) => void add(e)}>
-        <label className="sa-label" htmlFor="q-text">Quote or announcement</label>
+        <label className="sa-label is-caps" htmlFor="q-text">QUOTE OR ANNOUNCEMENT</label>
         <textarea id="q-text" rows={3} className="sa-input sa-textarea" value={text} onChange={(e) => { setText(e.target.value); setError(''); }} placeholder="Enter a quote or announcement…" />
-        <label className="sa-label" htmlFor="q-author" style={{ marginTop: 12 }}>Author (optional)</label>
+        <label className="sa-label is-caps" htmlFor="q-author" style={{ marginTop: 12 }}>AUTHOR (OPTIONAL)</label>
         <input id="q-author" className="sa-input" value={author} onChange={(e) => setAuthor(e.target.value)} placeholder="e.g. CEO or Anonymous" />
         <button type="submit" className="sa-btn is-dark is-block" style={{ marginTop: 14 }} disabled={busy === 'add'}>{busy === 'add' ? 'Adding…' : 'Add quote'}</button>
         {error && <p role="alert" className="sa-form-error" style={{ marginTop: 8 }}>{error}</p>}

@@ -3,7 +3,7 @@ import { PrismaClient } from '@prisma/client';
 import { pushForNotifications } from '../services/push.service';
 import { scoreKeyResult } from './goals.logic';
 import {
-  canManagePerson, goalPeriod, ledTeamIds, parseComment, parseCycle, parseNewKeyResult, parseSignOff, type PersonInOrg,
+  canManagePerson, goalPeriod, ledTeamIds, parseCheckIn, parseComment, parseCycle, parseNewKeyResult, parseSignOff, type PersonInOrg,
 } from './leadership.logic';
 
 const prisma: PrismaClient = (global as any).prisma || new PrismaClient();
@@ -51,7 +51,7 @@ const notify = async (rows: Array<{ organizationId: string; senderId: string; ta
 const firstName = (name: string) => name.trim().split(/\s+/)[0] || name;
 
 /**
- * GET /orgs/:id/okr-board: objectives and their key results, scored on verified work only.
+ * GET /orgs/:id/okr-board: objectives and their key results, scored on the latest check-in, or on verified work until there is one.
  * Admins see everything. A lead sees the organisation's objectives, and the key results of the people they look after
  * and their own. "Organisation objectives" are the ones an admin created; anything else is personal development.
  */
@@ -99,7 +99,7 @@ export const getOkrBoard = async (req: Request, res: Response) => {
             const tasks = kr.impacts
               .filter((i) => i.task && !i.task.deletedAt)
               .map((i) => ({ id: i.task.id, status: i.task.status, approvalStatus: i.task.approvalStatus, attachments: 0, actualValue: Number(i.actualValue) || 0 }));
-            const score = scoreKeyResult({ id: kr.id, title: kr.title, metricUnit: kr.metricUnit, targetValue: kr.targetValue, weight: kr.weight, tasks });
+            const score = scoreKeyResult({ id: kr.id, title: kr.title, metricUnit: kr.metricUnit, targetValue: kr.targetValue, weight: kr.weight, tasks, checkInPct: kr.checkInPct });
             const owner = org.people.find((p) => p.userId === kr.assignedUserId);
             return {
               id: kr.id,
@@ -112,6 +112,8 @@ export const getOkrBoard = async (req: Request, res: Response) => {
               progressPct: score.progressPct,
               taskCount: score.taskCount,
               verifiedCount: score.verifiedCount,
+              checkInPct: kr.checkInPct,
+              checkInAt: kr.checkInAt,
               createdById: kr.createdById,
               comments: kr.comments.map((c) => ({ id: c.id, text: c.text, createdAt: c.createdAt, user: c.user })),
             };
@@ -238,6 +240,43 @@ export const commentOnKeyResult = async (req: Request, res: Response) => {
     res.status(201).json(comment);
   } catch (error) {
     console.error('Comment on key result error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+/**
+ * PUT /orgs/:id/key-results/:keyResultId/check-in: the person's lead or an admin records progress (0-100).
+ * The person is notified and sees the new figure on their OKRs page.
+ */
+export const checkInKeyResult = async (req: Request, res: Response) => {
+  try {
+    const organizationId = req.params.id as string;
+    const keyResultId = req.params.keyResultId as string;
+    const parsed = parseCheckIn(req.body || {});
+    if ('error' in parsed) return res.status(400).json({ error: parsed.error });
+    const org = await loadOrg(organizationId);
+    const actor = await actorOf(req, org);
+    if (!actor) return res.status(403).json({ error: 'Access denied' });
+    const kr = await prisma.okrKeyResult.findFirst({ where: { id: keyResultId, okr: { organizationId } }, select: { id: true, title: true, assignedUserId: true } });
+    if (!kr) return res.status(404).json({ error: 'Key result not found' });
+    const owner = org.people.find((p) => p.userId === kr.assignedUserId);
+    if (!canManagePerson(actor, owner)) return res.status(403).json({ error: 'You can only check in on the OKRs of people you look after.' });
+
+    const updated = await prisma.okrKeyResult.update({
+      where: { id: kr.id },
+      data: { checkInPct: parsed.progressPct, checkInAt: new Date(), checkInById: actor.userId },
+      select: { id: true, checkInPct: true, checkInAt: true },
+    });
+    await notify([{
+      organizationId,
+      senderId: actor.userId,
+      targetId: owner!.userId,
+      message: `${firstName(actor.name)} checked in on “${kr.title}”: now ${parsed.progressPct}%.`,
+      link: '/goals',
+    }]);
+    res.json(updated);
+  } catch (error) {
+    console.error('Key result check-in error:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
 };

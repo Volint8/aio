@@ -1,5 +1,8 @@
 import { PrismaClient } from '@prisma/client';
 import webpush from 'web-push';
+import { sendNotificationEmail } from './email.service';
+import { choiceFor, isQuiet, readPrefs, wants, type StaffRole } from './notifyPrefs.logic';
+import { DEFAULT_TIME_ZONE, zonedParts } from '../utils/time.utils';
 
 const prisma: PrismaClient = (global as any).prisma || new PrismaClient();
 
@@ -19,6 +22,8 @@ type NotificationRow = {
   targetId: string;
   message: string;
   link?: string | null;
+  /** What it's about, for people's push and email choices. */
+  event?: string | null;
 };
 
 let configured: boolean | null = null;
@@ -119,25 +124,53 @@ export const recipientsOf = async (row: Pick<NotificationRow, 'organizationId' |
 };
 
 /**
- * Sends a push for notifications that were just saved. The sender never gets a push about their own action.
+ * Delivers notifications that were just saved, beyond the bell: a push and an email to each person who chose them.
+ * Pushes wait during their quiet hours; emails don't. The sender never hears about their own action.
+ * `skipEmailTo` leaves out people who were already emailed about it some other way.
  * Call it without awaiting: it never throws and must not slow the request down.
  */
-export const pushForNotifications = async (rows: NotificationRow | NotificationRow[]) => {
+export const pushForNotifications = async (rows: NotificationRow | NotificationRow[], options: { skipEmailTo?: string[] } = {}) => {
   const list = Array.isArray(rows) ? rows : [rows];
-  if (list.length === 0 || !isPushConfigured()) return;
+  if (list.length === 0) return;
+  const pushOn = isPushConfigured();
+  const now = new Date();
   try {
     const orgIds = Array.from(new Set(list.map((row) => row.organizationId)));
     const orgs = await prisma.organization.findMany({ where: { id: { in: orgIds } }, select: { id: true, name: true } });
     const orgName = new Map(orgs.map((org) => [org.id, org.name]));
     for (const row of list) {
-      const recipients = (await recipientsOf(row)).filter((id) => id !== row.senderId);
-      await pushToUsers(recipients, {
-        title: orgName.get(row.organizationId) || 'Apraizal',
-        body: row.message,
-        url: safeAppPath(row.link) || '/home'
+      const recipients = Array.from(new Set((await recipientsOf(row)).filter((id) => id !== row.senderId)));
+      if (recipients.length === 0) continue;
+      const people = await prisma.user.findMany({
+        where: { id: { in: recipients }, deletedAt: null },
+        select: {
+          id: true, email: true, name: true, timezone: true, notifyPrefs: true,
+          organizations: { where: { organizationId: row.organizationId }, select: { role: true } }
+        }
       });
+      const toPush: string[] = [];
+      for (const person of people) {
+        const role = (person.organizations[0]?.role || 'MEMBER') as StaffRole;
+        const prefs = readPrefs(person.notifyPrefs);
+        const choice = choiceFor(row.event, role);
+        if (pushOn && wants(prefs, choice, 'push') && !isQuiet(prefs.quiet, zonedParts(now, person.timezone || DEFAULT_TIME_ZONE))) {
+          toPush.push(person.id);
+        }
+        if (choice && person.email && wants(prefs, choice, 'email') && !options.skipEmailTo?.includes(person.id)) {
+          await sendNotificationEmail({
+            to: person.email, name: person.name, organizationName: orgName.get(row.organizationId) || 'Apraizal', message: row.message, link: row.link
+          }).catch((error) => console.error('Notification email failed:', error?.message || error));
+        }
+      }
+      if (toPush.length) {
+        await pushToUsers(toPush, {
+          title: orgName.get(row.organizationId) || 'Apraizal',
+          body: row.message,
+          url: safeAppPath(row.link) || '/home'
+        });
+      }
     }
   } catch (error) {
-    console.error('Push for notifications failed:', error);
+    console.error('Notification delivery failed:', error);
   }
 };

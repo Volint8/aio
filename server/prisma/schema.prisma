@@ -47,6 +47,7 @@ model User {
   approvedKeyResults        OkrKeyResult[]       @relation("ApprovedKeyResults")
   timezone                  String? // IANA zone used for weekly prompts, e.g. Africa/Lagos
   weeklyPrompts             Boolean              @default(true) // Monday plan and Friday wrap-up reminders
+  notifyPrefs               Json                 @default("{}") // Push and email choices per event, quiet hours, Monday summary
   pushSubscriptions         PushSubscription[]
   weeklyPromptLogs          WeeklyPromptLog[]
   selfReviews               SelfReview[]
@@ -297,6 +298,9 @@ model OkrKeyResult {
   objective         String? // The person's own objective, in the words of whoever set it
   baseline          String? // Where it stood when it was set, e.g. "Takes 9 days today"
   createdById       String? // Who set it (an admin, or the person's team lead)
+  checkInPct        Int? // The latest progress check-in by the person's lead or admin, 0-100
+  checkInAt         DateTime?
+  checkInById       String?
   comments          OkrComment[]
 
   @@index([assignedUserId])
@@ -433,6 +437,7 @@ model Notification {
   targetType     String // INDIVIDUAL, TEAM, ADMINS, PROJECT
   targetId       String
   type           String // DEADLINE_REMINDER, PRIORITY_ALERT, FEEDBACK
+  event          String? // What it is about, for people's push and email choices: verified, assigned, comments, ...
   message        String
   link           String? // In-app path to open, e.g. /tasks/abc
   isRead         Boolean      @default(false)

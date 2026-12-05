@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  canManagePerson, goalPeriod, ledTeamIds, parseComment, parseCycle, parseNewKeyResult, parseSignOff,
+  canManagePerson, goalPeriod, ledTeamIds, parseCheckIn, parseComment, parseCycle, parseNewKeyResult, parseSignOff,
 } from './leadership.logic';
 
 const lead = { userId: 'lead', role: 'TEAM_LEAD', ledTeamIds: ['ops'] };
@@ -75,4 +75,12 @@ test('parseSignOff: subject, cycle and summary required; figures cleaned', () =>
   assert.equal(ok.value.okrProgress, 100);
   const none = parseSignOff({ subjectType: 'TEAM', subjectId: 't', cycle: '2026', summary: 'x', okrProgress: null });
   assert.ok('value' in none && none.value.okrProgress === null);
+});
+
+test('parseCheckIn: a whole number from 0 to 100', () => {
+  assert.deepEqual(parseCheckIn({ progressPct: 42.4 }), { progressPct: 42 });
+  assert.deepEqual(parseCheckIn({ progressPct: 130 }), { progressPct: 100 });
+  assert.deepEqual(parseCheckIn({ progressPct: -5 }), { progressPct: 0 });
+  assert.ok('error' in parseCheckIn({}));
+  assert.ok('error' in parseCheckIn({ progressPct: 'lots' }));
 });

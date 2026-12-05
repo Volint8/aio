@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { getMySelfReview, listSelfReviews, saveMySelfReview, submitMySelfReview } from '../controllers/selfReview.controller';
 import { getMyGoals } from '../controllers/goals.controller';
 import {
-  commentOnKeyResult, createKeyResult, getOkrBoard, getReviewStatus, listSignedAppraisals, signOffAppraisal, updateCycle,
+  checkInKeyResult, commentOnKeyResult, createKeyResult, getOkrBoard, getReviewStatus, listSignedAppraisals, signOffAppraisal, updateCycle,
 } from '../controllers/leadership.controller';
 import {
     getOrgs,
@@ -86,6 +86,7 @@ router.put('/:id/cycle', authenticateToken, updateCycle);
 router.get('/:id/okr-board', authenticateToken, getOkrBoard);
 router.post('/:id/key-results', authenticateToken, createKeyResult);
 router.post('/:id/key-results/:keyResultId/comments', authenticateToken, commentOnKeyResult);
+router.put('/:id/key-results/:keyResultId/check-in', authenticateToken, checkInKeyResult);
 router.get('/:id/appraisals/signed', authenticateToken, listSignedAppraisals);
 router.post('/:id/appraisals/sign-off', authenticateToken, signOffAppraisal);
 router.post('/:id/members', authenticateToken, addMember);

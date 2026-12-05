@@ -31,9 +31,9 @@ describe('quickActions', () => {
   it('verified: duplicate only', () => {
     expect(quickActions(task({ status: 'DONE', approvalStatus: 'APPROVED' }), ME, TODAY)).toEqual(['duplicate']);
   });
-  it('only the assignee moves the due day, and only the creator deletes', () => {
+  it('a supporter can only duplicate: only the owner changes the status', () => {
     const helping = task({ assigneeId: 'ifeoma', supporterId: ME, createdByUserId: 'ifeoma' });
-    expect(quickActions(helping, ME, TODAY)).toEqual(['start', 'submit', 'hold', 'edit', 'duplicate']);
+    expect(quickActions(helping, ME, TODAY)).toEqual(['duplicate']);
   });
   it('no "move to next week" when it is already due later', () => {
     expect(quickActions(task({ dueDate: '2026-12-10T00:00:00.000Z' }), ME, TODAY)).not.toContain('next-week');
@@ -60,7 +60,7 @@ describe('pageActions', () => {
     [{ status: 'IN_PROGRESS', approvalStatus: 'REJECTED' }, ['Resubmit for review', 'Edit task']],
     [{ status: 'IN_REVIEW', approvalStatus: 'PENDING' }, ['Withdraw submission']],
     [{ status: 'DONE', approvalStatus: 'APPROVED' }, ['Duplicate task']],
-    [{ status: 'ON_HOLD' }, ['Resume task', 'Edit task']],
+    [{ status: 'ON_HOLD' }, ['Resume task', 'Cancel task']],
   ] as const)('%o → %o', (fields, labels) => {
     expect(pageActions(task(fields), ME, 'Chinedu Eze').map((a) => a.label)).toEqual(labels);
   });
@@ -69,6 +69,9 @@ describe('pageActions', () => {
   });
   it('nothing for someone not on the task', () => {
     expect(pageActions(task({ assigneeId: 'x' }), ME, 'Chinedu Eze')).toEqual([]);
+  });
+  it('nothing for a supporter: only the owner changes the status', () => {
+    expect(pageActions(task({ assigneeId: 'x', supporterId: ME }), ME, 'Chinedu Eze')).toEqual([]);
   });
 });
 

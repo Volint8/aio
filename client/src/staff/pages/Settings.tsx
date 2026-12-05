@@ -9,6 +9,9 @@ import { errorText } from '../taskApi';
 import { teamNamesOf } from '../taskDetailModel';
 import AdminSettings from '../lead/AdminSettings';
 
+/** Where people manage their profile. Set VITE_VOLINT_SUITE_URL to show the "Open Volint Suite" button. */
+const SUITE_URL = (import.meta.env.VITE_VOLINT_SUITE_URL as string | undefined)?.trim() || '';
+
 const browserZone = () => {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone || '';
@@ -50,7 +53,7 @@ export default function Settings() {
       <h1 className="sa-serif sa-page-title">{role === 'admin' ? 'Settings' : 'Account Settings'}</h1>
       <p className="sa-hint" style={{ marginTop: 4, fontSize: 13 }}>
         {role === 'admin'
-          ? 'Organisation details, the quotes your people see, clients and help. Your own account is further down.'
+          ? 'Organisation details, the motivational quotes your people see, and help.'
           : 'Your profile, role and team come from Volint Suite. Changes made there show up here automatically.'}
       </p>
       {role === 'admin' && <AdminSettings />}
@@ -67,6 +70,11 @@ export default function Settings() {
             <div><dt>TEAM</dt><dd>{teams.length ? teams.join(', ') : 'No team yet'}</dd></div>
           </dl>
           <p className="sa-hint" style={{ marginTop: 10 }}>These can't be edited here. Your admin manages them in Apraizal or Volint Suite.</p>
+          {SUITE_URL && (
+            <a href={SUITE_URL} target="_blank" rel="noopener noreferrer" className="sa-btn is-outline is-block" style={{ marginTop: 14 }}>
+              Open Volint Suite<span className="visually-hidden"> (opens in a new tab)</span>
+            </a>
+          )}
         </section>
         <PasswordSection />
       </div>

@@ -186,7 +186,7 @@ export function TeamDetail() {
       )}
       {appraising && (
         <AppraisalModal
-          draft={teamDraft(team, people, live, krs, signedIds, today)} subject={{ type: 'TEAM', id: team.id }} cycle={cycle.reviewYear}
+          draft={teamDraft(team, people, live, krs, signedIds, today)} subject={{ type: 'TEAM', id: team.id }} cycle={cycle.reviewYear} cycleLine={cycle.line}
           signed={teamSigned} onClose={() => setAppraising(false)} onSigned={signed.reload}
         />
       )}
@@ -252,12 +252,12 @@ function TeamFormModal({ people, team, onClose, onSaved }: {
 
   return (
     <Dialog
-      title={team ? `Edit ${team.name}` : 'Create a team'} busy={busy} onClose={onClose}
+      title={team ? 'Edit team' : 'Create a team'} busy={busy} onClose={onClose}
       intro="People, roles and teams stay in step across the app."
       footer={(
         <>
           <button type="button" className="sa-btn" onClick={onClose} disabled={busy}>Cancel</button>
-          <button type="button" className="sa-btn is-accent" onClick={() => void save()} disabled={busy}>{busy ? 'Saving…' : team ? 'Save team' : 'Create team'}</button>
+          <button type="button" className="sa-btn is-accent" onClick={() => void save()} disabled={busy}>{busy ? 'Saving…' : team ? 'Save changes' : 'Create team'}</button>
         </>
       )}
     >

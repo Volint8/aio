@@ -17,6 +17,8 @@ const PILL_COLOR: Record<string, string> = {
 };
 
 /** OKRs: the admin's organisation objectives, or the person's own. */
+const cap = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
 export default function Okrs() {
   const { role } = useStaff();
   return role === 'admin' ? <AdminOkrs /> : <MyOkrs />;
@@ -120,7 +122,7 @@ function MyOkrs() {
                       <button type="button" className="sa-btn is-outline is-sm" onClick={() => openForm({ mode: 'create', keyResultId: kr.id })}>
                         + Add task to this key result
                       </button>
-                      <p className="sa-hint" style={{ marginTop: 6 }}>Once {lead} verifies a linked task, it counts as evidence for this key result.</p>
+                      <p className="sa-hint" style={{ marginTop: 6 }}>{role === 'lead' ? 'Your admin is alerted about tasks linked to this key result.' : `${cap(leadFirst)} is alerted automatically about tasks linked to this key result.`}</p>
                     </>
                   )}
                 </div>

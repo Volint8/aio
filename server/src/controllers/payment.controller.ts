@@ -4,6 +4,7 @@ import crypto from 'crypto';
 import { paystackService } from '../infrastructure/payment/paystack.service';
 import { subscriptionService } from '../application/services/subscription.service';
 import { getTierByUserCount, getPriceForTier } from '../config/pricing.config';
+import { cardOf } from './payment.logic';
 
 const prisma = new PrismaClient();
 
@@ -195,6 +196,7 @@ export const verifyPayment = async (req: Request, res: Response) => {
         metadata: {
           ...(payment.metadata as any),
           verificationData: verification,
+          card: cardOf(verification),
         },
       },
     });
@@ -299,6 +301,7 @@ export const verifyPaymentPublic = async (req: Request, res: Response) => {
         data: {
           status: 'success',
           paidAt: new Date(verification.paid_at),
+          metadata: { ...(payment.metadata as any), card: cardOf(verification) },
         },
       });
 
@@ -460,6 +463,7 @@ async function handleChargeSuccess(data: any) {
     data: {
       status: 'success',
       paidAt: new Date(data.paid_at || Date.now()),
+      metadata: { ...(payment.metadata as any), card: cardOf(data) },
     },
   });
 

@@ -11,6 +11,9 @@ export type BoardKeyResult = {
   objective: string;
   baseline: string | null;
   assignee: { id: string; name: string | null; email: string } | null;
+  /** The latest progress check-in by their lead or an admin; null until there is one. */
+  checkInPct?: number | null;
+  checkInAt?: string | null;
   teamNames: string[];
   progressPct: number;
   taskCount: number;
@@ -77,6 +80,8 @@ export const sendAlert = (orgId: string, target: AlertTarget, message: string, l
 
 export const createKeyResult = (orgId: string, input: { okrId: string | null; objective: string; title: string; baseline: string; assignedUserId: string }) =>
   api.post(`/orgs/${orgId}/key-results`, input);
+export const checkInKeyResult = (orgId: string, keyResultId: string, progressPct: number) =>
+  api.put(`/orgs/${orgId}/key-results/${keyResultId}/check-in`, { progressPct });
 export const commentOnKeyResult = (orgId: string, keyResultId: string, text: string) =>
   api.post(`/orgs/${orgId}/key-results/${keyResultId}/comments`, { text: text.trim() });
 export const createObjective = (orgId: string, input: { title: string; description: string; periodStart: string; periodEnd: string }) =>

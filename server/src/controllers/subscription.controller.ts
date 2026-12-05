@@ -1,6 +1,10 @@
 import { Request, Response } from 'express';
 import { subscriptionService } from '../application/services/subscription.service';
 import { paystackService } from '../infrastructure/payment/paystack.service';
+import { PrismaClient } from '@prisma/client';
+import { invoiceOf } from './payment.logic';
+
+const prisma: PrismaClient = (global as any).prisma || new PrismaClient();
 
 /**
  * Get current subscription
@@ -109,13 +113,22 @@ export const getPaymentHistory = async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'Organization ID is required' });
     }
 
-    const payments = await (global as any).prisma.payment.findMany({
-      where: { organizationId },
+    // Payments are the organisation's billing record: only its admins see them.
+    const userId = (req as any).user?.userId as string | undefined;
+    const membership = userId
+      ? await prisma.organizationMember.findUnique({ where: { userId_organizationId: { userId, organizationId } }, select: { role: true } })
+      : null;
+    if (!membership || membership.role !== 'ADMIN') {
+      return res.status(403).json({ error: 'Only admins can see payments' });
+    }
+
+    const payments = await prisma.payment.findMany({
+      where: { organizationId, status: 'success' },
       orderBy: { paidAt: 'desc' },
-      take: 20,
+      take: 24,
     });
 
-    return res.json({ payments });
+    return res.json({ payments: payments.map(invoiceOf) });
   } catch (error: any) {
     console.error('Get payment history error:', error);
     return res.status(500).json({ error: error.message || 'Failed to get payment history' });

@@ -59,6 +59,7 @@ export const getMyGoals = async (req: Request, res: Response) => {
         metricUnit: kr.metricUnit,
         targetValue: kr.targetValue,
         weight: kr.contributionPct && kr.contributionPct > 0 ? kr.contributionPct : kr.weight,
+        checkInPct: kr.checkInPct,
         tasks: kr.impacts.map((impact) => ({
           id: impact.task.id,
           status: impact.task.status,

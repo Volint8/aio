@@ -82,16 +82,21 @@ export async function validateUserLimit(organizationId: string): Promise<Validat
 /**
  * Get payment history
  */
-export async function getPaymentHistory(organizationId: string): Promise<{
-  payments: Array<{
-    id: string;
-    amount: number;
-    currency: string;
-    status: string;
-    paidAt: string | null;
-    createdAt: string;
-  }>;
-}> {
+export interface Invoice {
+  id: string;
+  /** In naira. */
+  amount: number;
+  currency: string;
+  status: string;
+  paidAt: string | null;
+  createdAt: string;
+  userCount: number | null;
+  billingPeriod: 'monthly' | 'yearly' | null;
+  card: { brand: string; last4: string; expMonth: string | null; expYear: string | null; bank: string | null } | null;
+}
+
+/** Successful payments, newest first (admins only). */
+export async function getPaymentHistory(organizationId: string): Promise<{ payments: Invoice[] }> {
   const response = await api.get('/subscriptions/payments', {
     headers: {
       'x-organization-id': organizationId,

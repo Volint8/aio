@@ -13,7 +13,8 @@ import {
   loadTemplates, saveTemplates, smartFill, STARTERS, writeDescription, type Filled, type FormStatus, type Template,
 } from '../taskAssist';
 import type { TaskFormRequest } from '../taskFormContext';
-import { fetchOkrBoard, useLoad, type OkrBoard } from '../lead/leadApi';
+import { fetchOkrBoard, useLoad, verifyTask, type OkrBoard } from '../lead/leadApi';
+import { lookedAfter, peopleOf, verifierOf } from '../lead/leadModel';
 
 const NO_BOARD: OkrBoard = { cycle: null, objectives: [] };
 
@@ -42,13 +43,22 @@ export default function TaskForm({ request, onClose }: { request: TaskFormReques
   const task = request.mode === 'edit' ? request.task : null;
   const editing = Boolean(task);
   const { user } = useAuth();
-  const { org, today, refreshTasks, toast } = useStaff();
+  const { org, role, today, refreshTasks, toast } = useStaff();
   const me = user?.id || '';
   const ids = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const firstRef = useRef<HTMLTextAreaElement | HTMLInputElement | null>(null);
   // A team lead or admin can assign a new task to someone they look after. It's theirs from then on.
-  const other = request.mode === 'create' && request.assignee && request.assignee.id !== me ? request.assignee : null;
+  const people = useMemo(() => peopleOf(org), [org]);
+  const mine = useMemo(() => (request.mode === 'create' && role !== 'member' ? lookedAfter(people, me, role) : []), [people, me, role, request.mode]);
+  const presetOwner = request.mode === 'create' && request.assignee && request.assignee.id !== me ? request.assignee.id : '';
+  const [ownerPick, setOwnerPick] = useState(presetOwner);
+  const pickable = mine.some((p) => p.id === ownerPick);
+  const otherPerson = ownerPick ? people.find((p) => p.id === ownerPick) : undefined;
+  const other = ownerPick
+    ? { id: ownerPick, name: otherPerson?.name || (request.mode === 'create' && request.assignee?.name) || 'Them' }
+    : null;
+  const otherFirst = other ? other.name.split(' ')[0] : '';
   const owner = other?.id || me;
   const ownGoals = useMyGoals(org?.id, other ? undefined : me, today);
   const board = useLoad(other ? fetchOkrBoard : null, org?.id, NO_BOARD, other?.id || '');
@@ -59,6 +69,8 @@ export default function TaskForm({ request, onClose }: { request: TaskFormReques
   const goalsLoaded = other ? board.loaded : ownGoals.loaded;
   const helpers = helpersFor(org, owner);
   const reviewer = reviewerName(org, owner);
+  const myVerifierOf = verifierOf(people, me);
+  const myVerifier = myVerifierOf.id ? myVerifierOf.name : 'your admin';
 
   const initialKr = task?.krImpacts?.find((i) => i.okrKeyResult)?.okrKeyResult?.id || '';
   const initial = useMemo(() => {
@@ -278,10 +290,24 @@ export default function TaskForm({ request, onClose }: { request: TaskFormReques
         inProgress: status === 'progress',
       });
       const failed = await attachAll(created.id, done ? pending : []);
+      // You verify the work of the people you look after, so work you log for them is verified straight away.
+      let verifyFailed = false;
+      if (other && done) {
+        try {
+          await verifyTask(created.id, '');
+        } catch {
+          verifyFailed = true;
+        }
+      }
       await refreshTasks();
       let message: string;
-      if (other) message = `Task assigned to ${other.name}. They’ve been notified.`;
+      if (other && done) {
+        message = verifyFailed
+          ? `Logged for ${other.name}, but it didn’t verify. Verify it from the task.`
+          : `Logged for ${otherFirst} and verified, because you logged it yourself. They’ve been notified.`;
+      } else if (other) message = `Task assigned to ${other.name}. They’ve been notified.`;
       else if (done) message = `“${title.trim()}” logged and sent to ${reviewer} for verification.`;
+      else if (krId && role !== 'admin') message = `Task created. ${cap(reviewer)} was alerted because it’s linked to an OKR.`;
       else message = `Task created. It’s in your tracker under ${status === 'todo' ? 'To Do' : 'In Progress'}.`;
       if (failed.length) message += ` ${failed.join(', ')} didn't attach: add it from the task.`;
       if (createMore) {
@@ -306,23 +332,38 @@ export default function TaskForm({ request, onClose }: { request: TaskFormReques
 
   let statusHint: string;
   if (!status) statusHint = 'Pick one. Forgot to log something? Choose Done and set the date it was finished.';
+  else if (other && status === 'todo') statusHint = `${otherFirst} sees it in their To Do list and starts it when ready.`;
+  else if (other && status === 'progress') statusHint = `${otherFirst} sees it under In Progress. Only they can change its status.`;
+  else if (other) statusHint = `Logged as finished. Because you verify ${otherFirst}’s work, it’s verified straight away.`;
   else if (status === 'todo') statusHint = 'Planned work. Start it from your tracker when you begin.';
   else if (status === 'progress') statusHint = 'Already under way. Submit it for review when it’s finished.';
   else statusHint = editing ? `Marked as finished. It goes straight to ${reviewer} to verify.` : `Logged as finished. It goes straight to ${reviewer} to verify.`;
 
-  const krHint = kr
-    ? `Once verified, it moves “${kr.goal}”.`
-    : keyResults.length ? 'Not linked to an OKR. It still shows in the tracker.'
-      : other ? `${other.name.split(' ')[0]} has no OKRs yet. Set one from their page.` : 'You have no OKRs yet. Your team lead sets them.';
-  const doneNote = `Logged as done${date ? ` on ${dateLabel(date)}` : ''}. It goes straight to ${reviewer} for verification${date && date < today ? ' and is marked as logged after the fact' : ''}. Evidence helps it get verified faster.`;
-  const submitLabel = editing ? 'Save changes' : done ? 'Log & send for verification' : 'Create Task';
+  let krHint: string;
+  if (!goalsLoaded) krHint = '';
+  else if (!keyResults.length) krHint = other ? `${otherFirst} has no OKRs yet. Set one from their page.` : 'You have no OKRs yet. Your team lead sets them.';
+  else if (kr && other) krHint = `Once verified, it moves “${kr.goal}” for ${otherFirst}.`;
+  else if (kr && role === 'admin') krHint = `Once verified, it moves “${kr.goal}”.`;
+  else if (kr) krHint = `${cap(reviewer)} is alerted automatically because this task is linked to an OKR. Once verified, it moves “${kr.goal}”.`;
+  else krHint = 'Not linked to an OKR, so nobody is alerted. It still shows in the tracker.';
+  const doneNote = other
+    ? `Logged as done${date ? ` on ${dateLabel(date)}` : ''} for ${otherFirst}. You verify their work, so it’s verified straight away and they’re notified.`
+    : `Logged as done${date ? ` on ${dateLabel(date)}` : ''}. It goes straight to ${reviewer} for verification${date && date < today ? ' and is marked as logged after the fact' : ''}. Evidence helps it get verified faster.`;
+  let ownerHint: string;
+  if (other) ownerHint = `${otherFirst} is notified and sees it in their tracker.`;
+  else if (!editing && role !== 'member') ownerHint = `Your own task. ${cap(myVerifier)} verifies it.`;
+  else ownerHint = 'Team members create tasks for themselves. Your team lead can also assign tasks to you.';
+  let submitLabel: string;
+  if (editing) submitLabel = 'Save changes';
+  else if (other) submitLabel = done ? 'Log & verify' : 'Assign task';
+  else submitLabel = done ? 'Log & send for verification' : 'Create Task';
 
   return (
     <div className="sa-modal" onKeyDown={onKeyDown} onMouseDown={(e) => { if (e.target === e.currentTarget) requestClose(); }}>
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={`${ids}-h`} className="sa-dialog">
         <header className="sa-dialog-head">
           <div>
-            <h2 id={`${ids}-h`}>{editing ? 'Edit Task' : other ? `Assign a task to ${other.name}` : 'Create New Task'}</h2>
+            <h2 id={`${ids}-h`}>{editing ? 'Edit Task' : other ? 'Assign a Task' : 'Create New Task'}</h2>
             <p>Capture what the task is, when, who's involved and which OKR it moves.</p>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -357,7 +398,7 @@ export default function TaskForm({ request, onClose }: { request: TaskFormReques
               <textarea
                 id={`${ids}-q`} ref={(el) => { firstRef.current = el; }} rows={2} className="sa-input sa-textarea" style={{ fontSize: 15 }}
                 value={quick} maxLength={2000} onChange={(e) => { setQuick(e.target.value); setError(''); }}
-                placeholder="e.g. Met Kora Foods yesterday with Ifeoma to agree their go-live date. They picked 15 January."
+                placeholder={other ? 'e.g. Send the onboarding pack to Kora Foods by next week. Urgent.' : 'e.g. Met Kora Foods yesterday with Ifeoma to agree their go-live date. They picked 15 January.'}
               />
               <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', marginTop: 10 }}>
                 <button type="button" className="sa-btn is-dark is-sm" style={{ minHeight: 44, color: '#FFFFFF' }} onClick={fillForMe}>
@@ -387,14 +428,14 @@ export default function TaskForm({ request, onClose }: { request: TaskFormReques
               placeholder="What is it, why does it matter, and what does done look like?"
               onChange={(e) => { setDesc(e.target.value); unSug('desc'); }}
             />
-            <p className="sa-hint" style={{ marginTop: 6 }}>A clear description helps whoever verifies the task do it without asking you questions.</p>
+            <p className="sa-hint" style={{ marginTop: 6 }}>{other ? `Write it so ${otherFirst} knows exactly what done looks like.` : 'A clear description helps whoever verifies the task do it without asking you questions.'}</p>
           </section>
 
           <section className="sa-fsec">
             <p className="sa-eyebrow">STATUS &amp; TIMELINE</p>
             <div className="sa-flabel" id={`${ids}-st`} style={{ marginBottom: 8 }}>Status *<Sug on={sug.status} /></div>
             <div role="radiogroup" aria-labelledby={`${ids}-st`} className="sa-chip-row">
-              {(other ? [['todo', 'To do'], ['progress', 'In progress']] as const : [['todo', 'To do'], ['progress', 'In progress'], ['done', 'Done']] as const).map(([value, label]) => (
+              {([['todo', 'To do'], ['progress', 'In progress'], ['done', 'Done']] as const).map(([value, label]) => (
                 <button
                   key={value} type="button" role="radio" aria-checked={status === value} className="sa-status"
                   onClick={() => { setStatus(value); unSug('status'); setError(''); if (value === 'done' && !editing && (!date || date > today)) setDate(today); }}
@@ -429,11 +470,31 @@ export default function TaskForm({ request, onClose }: { request: TaskFormReques
           <div className="sa-fsec-row">
             <section className="sa-fsec">
               <p className="sa-eyebrow">OWNERSHIP</p>
-              <p className="sa-label">Primary assignee *</p>
-              <div className="sa-fixed">{other ? other.name : task && task.assigneeId !== me ? (task.assignee?.name || task.assignee?.email || 'A teammate') : `Me (${user?.name || user?.email || ''})`}</div>
-              <p className="sa-hint" style={{ marginTop: 6 }}>
-                {other ? `${other.name.split(' ')[0]} is notified and owns it from here. Only they can change its status.` : 'Team members create tasks for themselves. Your team lead can also assign tasks to you.'}
-              </p>
+              {!editing && (mine.length > 0 || (other && !pickable)) ? (
+                <>
+                  <label htmlFor={`${ids}-o`} className="sa-flabel">Primary assignee *</label>
+                  <select
+                    id={`${ids}-o`} className="sa-select" style={{ width: '100%', fontSize: 15 }} value={ownerPick}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      setOwnerPick(next);
+                      setKrId('');
+                      if (helperId === next) setHelperId('');
+                      clearMessages();
+                    }}
+                  >
+                    <option value="">Me ({user?.name || user?.email || ''})</option>
+                    {mine.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                    {other && !pickable && <option value={other.id}>{other.name}</option>}
+                  </select>
+                </>
+              ) : (
+                <>
+                  <p className="sa-label">Primary assignee *</p>
+                  <div className="sa-fixed">{task && task.assigneeId !== me ? (task.assignee?.name || task.assignee?.email || 'A teammate') : `Me (${user?.name || user?.email || ''})`}</div>
+                </>
+              )}
+              <p className="sa-hint" style={{ marginTop: 6 }}>{ownerHint}</p>
               <label htmlFor={`${ids}-h2`} className="sa-flabel" style={{ margin: '12px 0 6px' }}>Supported by (optional)<Sug on={sug.helper} /></label>
               <select
                 id={`${ids}-h2`} className="sa-select" style={{ width: '100%', fontSize: 15 }} value={helperId}
@@ -445,7 +506,7 @@ export default function TaskForm({ request, onClose }: { request: TaskFormReques
                   <option value={helperId}>{task?.supporter?.name || task?.supporter?.email || 'Current supporter'}</option>
                 )}
               </select>
-              <p className="sa-hint" style={{ marginTop: 6 }}>{helperName ? `${helperName.split(' ')[0]} is notified, and can comment on the task and update it.` : 'Supporters are notified, and can comment on the task and update it.'}</p>
+              <p className="sa-hint" style={{ marginTop: 6 }}>{helperName ? `${helperName.split(' ')[0]} is notified and can comment on this task.` : 'Supporters are notified and can comment, but only the owner can change the status.'}</p>
             </section>
             <section className="sa-fsec">
               <p className="sa-eyebrow">OKR CONTRIBUTION</p>
@@ -469,7 +530,7 @@ export default function TaskForm({ request, onClose }: { request: TaskFormReques
                   </button>
                 </div>
               )}
-              <p className="sa-hint" style={{ marginTop: 2 }}>{krHint}</p>
+              {krHint && <p className="sa-hint" style={{ marginTop: 2 }}>{krHint}</p>}
             </section>
           </div>
 

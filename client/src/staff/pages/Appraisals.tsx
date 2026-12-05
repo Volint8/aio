@@ -42,17 +42,18 @@ export default function Appraisals() {
     const [status, tone] = done ? ['SIGNED OFF', 'is-ok'] : draft.thin ? ['NOT ENOUGH EVIDENCE', 'is-wait'] : word === 'sent' ? ['DRAFT READY', 'is-dark'] : ['WAITING FOR SELF-REVIEW', ''];
     return {
       key: `p:${p.id}`, initials: p.initials, name: p.name, draft, signed: done, subject: { type: 'INDIVIDUAL', id: p.id }, status, tone,
-      sub: `${p.teamNames[0] ? `${p.teamNames[0]} · ` : ''}${draft.verifiedTasks} verified ${draft.verifiedTasks === 1 ? 'task' : 'tasks'} · self-review ${word === 'sent' ? 'sent' : word === 'draft' ? 'in progress' : 'not started'}`,
-      action: done ? 'Read' : 'Open draft',
+      sub: `${p.teamNames[0] || 'No team'} · ${draft.verifiedTasks} verified ${draft.verifiedTasks === 1 ? 'task' : 'tasks'}`,
+      action: done ? 'View' : 'Open',
     };
   });
   const teamRows: Row[] = summaries.map((t) => {
     const draft = teamDraft(t, people, live, krs, signedIds, today);
     const done = thisCycle.find((a) => a.subjectType === 'TEAM' && a.subjectTeamId === t.id) || null;
-    const [status, tone] = done ? ['SIGNED OFF', 'is-ok'] : draft.thin ? ['NOT ENOUGH EVIDENCE', 'is-wait'] : ['DRAFT READY', 'is-dark'];
+    const [status, tone] = done ? ['SIGNED OFF', 'is-ok'] : ['DRAFT READY', 'is-dark'];
+    const signedCount = t.peopleIds.filter((id) => signedIds.has(id)).length;
     return {
       key: `t:${t.id}`, initials: t.name.slice(0, 2).toUpperCase(), name: `${t.name} team`, draft, signed: done, subject: { type: 'TEAM', id: t.id }, status, tone,
-      sub: `Lead: ${t.leadName} · ${t.peopleIds.length} ${t.peopleIds.length === 1 ? 'person' : 'people'}`, action: done ? 'Read' : 'Open draft',
+      sub: `Lead: ${t.leadName} · ${signedCount} of ${t.peopleIds.length} individual appraisals signed`, action: done ? 'View' : 'Open',
     };
   });
 
@@ -69,7 +70,7 @@ export default function Appraisals() {
     <>
       <h1 className="sa-serif sa-page-title">Appraisals · {cycle.label}</h1>
       <p className="sa-hint" style={{ marginTop: 4, fontSize: 13 }}>
-        Each appraisal is worked out from verified work, OKR progress and the self-review. It’s ready once someone sends their self-review, or when the cycle closes on {cycle.endText}. You read it and sign it off.
+        You don’t generate appraisals. Apraizal drafts each one automatically from verified work, OKR check-ins and the self-review: as soon as someone sends their self-review, and for everyone else on {cycle.endText} when the cycle closes. You read them and sign them off.
       </p>
 
       <div role="tablist" aria-label="Appraisal type" className="sa-tabs">
@@ -81,7 +82,7 @@ export default function Appraisals() {
         </button>
       </div>
       <p className="sa-hint" style={{ marginTop: 8 }}>
-        {tab === 'teams' ? 'One appraisal per team: its verified work, OKRs, and how many individual appraisals are signed.' : 'One appraisal per person. No score is given with fewer than 2 verified tasks.'}
+        {tab === 'teams' ? 'Team appraisals summarise each team’s verified work and OKR progress for the cycle.' : 'Drafts with too little verified work show “Not enough evidence” instead of a score, so nobody is marked down for missing data.'}
       </p>
 
       <div className="sa-card" style={{ marginTop: 12, overflow: 'hidden' }}>
@@ -103,7 +104,7 @@ export default function Appraisals() {
 
       {open && (
         <AppraisalModal
-          draft={open.draft} subject={open.subject} cycle={cycle.reviewYear} signed={open.signed}
+          draft={open.draft} subject={open.subject} cycle={cycle.reviewYear} cycleLine={cycle.line} signed={open.signed}
           onClose={() => setOpen(null)} onSigned={signed.reload}
         />
       )}

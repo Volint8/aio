@@ -73,6 +73,15 @@ export const parseComment = (body: Record<string, unknown>) => {
   return text ? { text } : { error: 'Write a comment first.' };
 };
 
+/** A progress check-in: a whole number from 0 to 100. */
+export const parseCheckIn = (body: Record<string, unknown>) => {
+  const n = typeof body.progressPct === 'number' ? body.progressPct : Number(body.progressPct);
+  if (body.progressPct === undefined || body.progressPct === null || body.progressPct === '' || !Number.isFinite(n)) {
+    return { error: 'Give the progress as a number from 0 to 100.' };
+  }
+  return { progressPct: Math.round(Math.max(0, Math.min(100, n))) };
+};
+
 export type SignOffInput = {
   subjectType: 'INDIVIDUAL' | 'TEAM';
   subjectId: string;

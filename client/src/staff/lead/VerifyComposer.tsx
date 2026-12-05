@@ -36,7 +36,7 @@ export default function VerifyComposer({ task, ownerFirst, kind, onCancel, onDon
       await refreshTasks();
       await onDone();
       toast(verify
-        ? `Verified. It now counts towards ${ownerFirst}’s OKR and appraisal.`
+        ? `Verified. ${ownerFirst} has been notified, and it now counts towards their OKR and appraisal.`
         : `Returned to ${ownerFirst} with your comment. It moves back to In Progress for them.`);
     } catch (err) {
       setError(errorText(err, 'That didn’t save. Check your connection and try again.'));
@@ -46,10 +46,10 @@ export default function VerifyComposer({ task, ownerFirst, kind, onCancel, onDon
 
   return (
     <div className={`sa-composer${verify ? ' is-verify' : ' is-return'}`}>
-      <label className="sa-label" htmlFor={id}>{verify ? `A note for ${ownerFirst} (optional)` : `What does ${ownerFirst} need to change?`}</label>
+      <label className="sa-label" htmlFor={id}>{verify ? `Add a note for ${ownerFirst} (optional)` : 'What needs to change? *'}</label>
       <textarea
         id={id} rows={rows} className="sa-input sa-textarea" value={text} onChange={(e) => { setText(e.target.value); setError(''); }}
-        placeholder={verify ? 'e.g. Clear evidence, thanks.' : 'e.g. Please attach the signed copy.'}
+        placeholder={verify ? 'A quick thank-you goes a long way.' : `Be specific so ${ownerFirst} can fix it in one go.`}
       />
       {verify && (
         <div className="sa-chip-row" style={{ marginTop: 8 }}>
@@ -61,7 +61,7 @@ export default function VerifyComposer({ task, ownerFirst, kind, onCancel, onDon
           {busy ? 'Saving…' : verify ? 'Verify' : 'Return with comment'}
         </button>
         <button type="button" className="sa-btn is-sm" onClick={onCancel} disabled={busy}>Cancel</button>
-        <span className="sa-hint">{verify ? `${ownerFirst} is notified. Verified work counts towards their OKRs and appraisal.` : `${ownerFirst} is notified and the task moves back to In Progress.`}</span>
+        <span className="sa-hint">{verify ? `Verifying locks the task and counts it towards ${ownerFirst}’s OKR and appraisal. Your note is shown on the task.` : `${ownerFirst} is notified and the task moves back to In Progress for them. Your comment shows at the top of the task.`}</span>
       </div>
       {error && <p role="alert" className="sa-form-error" style={{ marginTop: 8 }}>{error}</p>}
     </div>

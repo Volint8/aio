@@ -78,7 +78,7 @@ export default function AdminOkrs() {
             </div>
             <div className="sa-composer-actions">
               <button type="button" className="sa-btn is-sm is-dark" onClick={() => void save()} disabled={saving}>{saving ? 'Saving…' : 'Save cycle'}</button>
-              <span className="sa-hint">Deadlines, reminders and appraisals all follow these dates.</span>
+              <span className="sa-hint">Deadlines, reminders and automatic appraisal drafts all follow these dates.</span>
             </div>
             {cycleError && <p role="alert" className="sa-form-error" style={{ marginTop: 8 }}>{cycleError}</p>}
           </>
@@ -149,6 +149,7 @@ export default function AdminOkrs() {
 }
 
 function ObjectiveModal({ start, end, onClose, onSaved }: { start: string; end: string; onClose: () => void; onSaved: () => void }) {
+  const orgName = useStaff().org?.name;
   const { org, toast } = useStaff();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -162,7 +163,7 @@ function ObjectiveModal({ start, end, onClose, onSaved }: { start: string; end: 
     setError('');
     try {
       await createObjective(org.id, { title: title.trim(), description: description.trim(), periodStart: start, periodEnd: end });
-      toast('Objective added. Team leads can link their key results to it now.');
+      toast('Objective saved. Team leads can now link key results to it.');
       onSaved();
       onClose();
     } catch (err) {
@@ -174,22 +175,22 @@ function ObjectiveModal({ start, end, onClose, onSaved }: { start: string; end: 
   return (
     <Dialog
       title="New organisation objective" busy={busy} onClose={onClose}
-      intro="What should be true for the whole organisation by the end of the cycle?"
+      intro={`What should be true for ${orgName || 'your organisation'} by the end of the cycle?`}
       footer={(
         <>
           <button type="button" className="sa-btn" onClick={onClose} disabled={busy}>Cancel</button>
-          <button type="button" className="sa-btn is-accent" onClick={() => void save()} disabled={busy}>{busy ? 'Saving…' : 'Add objective'}</button>
+          <button type="button" className="sa-btn is-accent" onClick={() => void save()} disabled={busy}>{busy ? 'Saving…' : 'Save objective'}</button>
         </>
       )}
     >
       <div>
         <label className="sa-label" htmlFor="obj-title">Objective *</label>
-        <input id="obj-title" className="sa-input" value={title} onChange={(e) => { setTitle(e.target.value); setError(''); }} placeholder="e.g. Every client feels looked after" />
+        <input id="obj-title" className="sa-input" value={title} onChange={(e) => { setTitle(e.target.value); setError(''); }} placeholder="e.g. Become the easiest firm to work with" />
       </div>
       <div>
-        <label className="sa-label" htmlFor="obj-desc">Why it matters (optional)</label>
-        <textarea id="obj-desc" rows={3} className="sa-input sa-textarea" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="One or two sentences team leads can point to." />
-        <p className="sa-hint" style={{ marginTop: 6 }}>It runs for this cycle. Team leads link their key results to it.</p>
+        <label className="sa-label" htmlFor="obj-desc">Why it matters</label>
+        <textarea id="obj-desc" rows={3} className="sa-input sa-textarea" value={description} onChange={(e) => setDescription(e.target.value)} />
+        <p className="sa-hint" style={{ marginTop: 6 }}>Team leads see this when they link their key results to it.</p>
       </div>
       {error && <p role="alert" className="sa-form-error">{error}</p>}
     </Dialog>

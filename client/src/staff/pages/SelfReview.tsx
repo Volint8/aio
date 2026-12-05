@@ -107,7 +107,7 @@ function MySelfReview() {
     try {
       await save(ratings, info.review?.reflection || { proudOf: '', differently: '', support: '' });
       await submit();
-      toast(`Self-review sent to ${reviewer}.`);
+      toast('Self-review sent. Your appraisal is now drafted automatically.');
       changed();
     } catch (err) {
       setError(errorText(err, "It didn't send. Check your connection and try again."));
@@ -124,7 +124,7 @@ function MySelfReview() {
       </p>
       {sent && (
         <div className="sa-note is-ok" style={{ marginTop: 16, padding: '14px 18px' }}>
-          <strong>Sent to {reviewer}.</strong> Your appraisal is drafted from it, and you'll be notified when it's signed off.
+          <strong>Sent to {reviewer}.</strong> Your appraisal is drafted automatically and you'll be notified when it's signed off.
         </div>
       )}
       {goals.length === 0 && (
@@ -147,7 +147,7 @@ function MySelfReview() {
           <p className="sa-hint" style={{ marginTop: 6 }}>
             {rated < goals.length
               ? `Rate all ${goals.length} objectives first (${rated} of ${goals.length} done). You can’t edit after sending.`
-              : 'You can’t edit after sending. Your appraisal is then drafted from it.'}
+              : 'You can’t edit after sending. Your appraisal is then drafted automatically.'}
           </p>
         </div>
       )}

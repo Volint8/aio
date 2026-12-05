@@ -98,7 +98,7 @@ export default function Tracker() {
         ) : (
           <div className="sa-head-action">
             <button type="button" className="sa-btn is-accent" onClick={() => openForm({ mode: 'create' })}>+ New Task</button>
-            <p className="sa-hint">{role === 'lead' ? 'Plan your own work, or assign a task to someone from My Team.' : 'Plan new work or log work you’ve already done.'}</p>
+            <p className="sa-hint">{role === 'lead' ? 'Plan your own work, or assign a task to someone.' : 'Plan new work or log work you’ve already done.'}</p>
           </div>
         )}
       </div>

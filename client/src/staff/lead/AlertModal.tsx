@@ -29,7 +29,7 @@ export default function AlertModal({ request: fixed, choices, onClose }: {
     setError('');
     try {
       for (const target of request.targets) await sendAlert(org.id, target, text, request.link);
-      toast(`Alert sent to ${request.toName}.`);
+      toast(`Alert sent to ${request.toName}. It appears in their notifications.`);
       onClose();
     } catch (err) {
       setError(errorText(err, 'The alert didn’t send. Check your connection and try again.'));

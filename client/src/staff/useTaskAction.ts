@@ -47,6 +47,10 @@ export function useTaskAction(options: { afterChange?: () => Promise<unknown>; o
           await setTaskStatus(task.id, 'IN_PROGRESS');
           message = 'Submission withdrawn. You can edit the task again.';
           break;
+        case 'cancel':
+          await setTaskStatus(task.id, 'CANCELLED');
+          message = 'Task cancelled. It stays in your history but no longer counts as open.';
+          break;
         case 'hold':
           await setTaskStatus(task.id, 'ON_HOLD');
           message = 'Task put on hold. Whoever verifies your work can see it’s paused.';

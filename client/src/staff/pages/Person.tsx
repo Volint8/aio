@@ -10,7 +10,7 @@ import { ALERT_PRESETS, type AlertRequest } from '../lead/leadText';
 import KrComments from '../lead/KrComments';
 import OkrModal from '../lead/OkrModal';
 import ReadReviewModal from '../lead/ReadReviewModal';
-import { sendAlert } from '../lead/leadApi';
+import { checkInKeyResult, sendAlert, type BoardKeyResult } from '../lead/leadApi';
 import { looksAfter, reviewWordOf, verifierOf } from '../lead/leadModel';
 import { reviewOf, useLeadData, useSubmittedReviews } from '../lead/useLeadData';
 import { errorText } from '../taskApi';
@@ -35,6 +35,7 @@ export default function Person() {
   const [alert, setAlert] = useState<AlertRequest | null>(null);
   const [reading, setReading] = useState(false);
   const [reminded, setReminded] = useState(false);
+  const [checking, setChecking] = useState<string | null>(null);
   const admin = role === 'admin';
 
   if (role === 'member') return <Navigate to="/home" replace />;
@@ -79,12 +80,28 @@ export default function Person() {
     }
   };
 
+  const checkIn = async (k: BoardKeyResult, change: number) => {
+    if (!org || checking) return;
+    const next = Math.max(0, Math.min(100, k.progressPct + change));
+    if (next === k.progressPct) return;
+    setChecking(k.id);
+    try {
+      await checkInKeyResult(org.id, k.id, next);
+      board.reload();
+      toast(`Progress for “${k.title}” updated. ${person.first} sees the new figure.`);
+    } catch (err) {
+      toast(errorText(err, 'The check-in didn’t save. Try again.'));
+    } finally {
+      setChecking(null);
+    }
+  };
+
   let reviewHint: string;
   if (admin) {
     reviewHint = word === 'sent'
-      ? 'The self-review is in, so the appraisal draft is ready for you to sign off.'
-      : `The appraisal draft is ready once the self-review is sent, or when the cycle closes on ${cycle.endText}. You sign it off.`;
-  } else if (word === 'sent') reviewHint = `${person.first} has sent it. The admin signs off their appraisal.`;
+      ? 'The appraisal drafts itself now that the self-review is in. You sign it off.'
+      : `The appraisal drafts itself when the self-review is sent, or on ${cycle.endText} when the cycle closes. You sign it off.`;
+  } else if (word === 'sent') reviewHint = `${person.first} has sent it. Their appraisal is drafted automatically for the admin to sign off.`;
   else if (word === 'draft') reviewHint = `${person.first} has started. Drafts stay private until they send it.`;
   else reviewHint = `${person.first} hasn’t started yet.`;
 
@@ -108,7 +125,7 @@ export default function Person() {
         </div>
         <p className="sa-hint" style={{ marginTop: 12 }}>
           {canManage
-            ? `You can verify or return ${person.first}’s finished work, assign them tasks and set their OKRs. Only ${person.first} can change the status of their own tasks.`
+            ? `You can verify or return ${person.first}’s finished work, assign them tasks, set their OKRs and check in on progress. Only ${person.first} can change the status of their own tasks.`
             : `You can see ${person.first}’s work here. ${verifier.id ? `${verifier.name.split(' ')[0]}, their team lead, verifies it and sets their OKRs.` : ''}`}
         </p>
       </section>
@@ -125,7 +142,15 @@ export default function Person() {
                 {k.baseline ? `Started at: ${k.baseline} · ` : ''}{k.taskCount} linked {k.taskCount === 1 ? 'task' : 'tasks'}, {k.verifiedCount} verified
               </p>
             </div>
-            <span className="sa-mono" style={{ fontSize: 20, fontWeight: 600 }}>{k.progressPct}%</span>
+            {canManage ? (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <button type="button" className="sa-step-btn" aria-label={`Lower progress of ${k.title} by 10`} disabled={checking !== null || k.progressPct <= 0} onClick={() => void checkIn(k, -10)}>−</button>
+                <span className="sa-mono" style={{ minWidth: 52, textAlign: 'center', fontSize: 20, fontWeight: 600 }}>{k.progressPct}%</span>
+                <button type="button" className="sa-step-btn" aria-label={`Raise progress of ${k.title} by 10`} disabled={checking !== null || k.progressPct >= 100} onClick={() => void checkIn(k, 10)}>+</button>
+              </div>
+            ) : (
+              <span className="sa-mono" style={{ fontSize: 20, fontWeight: 600 }}>{k.progressPct}%</span>
+            )}
           </div>
           <div className="sa-bar" role="progressbar" aria-label={`${k.title} progress`} aria-valuenow={k.progressPct} aria-valuemin={0} aria-valuemax={100}>
             <span style={{ width: `${Math.min(100, Math.max(0, k.progressPct))}%` }} />
@@ -135,7 +160,7 @@ export default function Person() {
       ))}
       {board.loaded && !mineKrs.length && <p className="sa-hint" style={{ marginTop: 8 }}>No OKRs yet. Without one, {person.first}’s tasks can’t count towards a goal.</p>}
       {canManage && mineKrs.length > 0 && (
-        <p className="sa-hint" style={{ marginTop: 10 }}>Progress moves as you verify {person.first}’s linked tasks, so it only counts finished, checked work.</p>
+        <p className="sa-hint" style={{ marginTop: 10 }}>Use − and + for a progress check-in. {person.first} sees the new figure on their OKRs page.</p>
       )}
 
       <h2 className="sa-serif" style={{ fontSize: 20, marginTop: 28 }}>{person.first}’s tasks</h2>

@@ -184,6 +184,57 @@ const notifyTaskPendingApproval = async (params: {
     }
 };
 
+/**
+ * A task linked to an OKR alerts whoever verifies its owner's work: the owner's team lead,
+ * or the admins for a team lead or a member without one.
+ */
+const notifyKrLinkedTask = async (params: {
+    taskId: string;
+    taskTitle: string;
+    keyResultTitle: string;
+    organizationId: string;
+    actorUserId: string;
+    actorName: string;
+}) => {
+    const { taskId, taskTitle, keyResultTitle, organizationId, actorUserId, actorName } = params;
+    try {
+        const actor = await getMembershipWithTeams(prisma, actorUserId, organizationId);
+        if (!actor || actor.role === 'ADMIN') return;
+        const teamIds = getMembershipTeamIds(actor);
+        const leads = actor.role === 'MEMBER' && teamIds.length > 0
+            ? await prisma.organizationMember.findMany({
+                where: {
+                    organizationId,
+                    role: 'TEAM_LEAD',
+                    OR: [
+                        { primaryTeamId: { in: teamIds } },
+                        { teamMemberships: { some: { teamId: { in: teamIds } } } }
+                    ]
+                },
+                select: { userId: true }
+            })
+            : [];
+        const verifiers = leads.length > 0
+            ? leads
+            : await prisma.organizationMember.findMany({ where: { organizationId, role: 'ADMIN' }, select: { userId: true } });
+        const targetIds = Array.from(new Set(verifiers.map((v) => v.userId))).filter((id) => id !== actorUserId);
+        if (!targetIds.length) return;
+        const rows = targetIds.map((targetId) => ({
+            organizationId,
+            senderId: actorUserId,
+            targetType: 'INDIVIDUAL',
+            targetId,
+            type: 'PRIORITY_ALERT',
+            message: `${actorName} added a task to an OKR: ${taskTitle} (${keyResultTitle})`,
+            link: `/tasks/${taskId}`
+        }));
+        await prisma.notification.createMany({ data: rows });
+        void pushForNotifications(rows);
+    } catch (error) {
+        console.error('OKR task notification failed:', error);
+    }
+};
+
 /** Tells the people doing a task that a reviewer verified it or sent it back. */
 const notifyTaskDecision = async (params: {
     taskId: string;
@@ -711,6 +762,18 @@ export const createTask = async (req: Request, res: Response) => {
                 taskTitle: task.title,
                 organizationId,
                 actorUserId: userId
+            });
+        }
+
+        // Someone's own new task that moves an OKR: whoever verifies their work hears about it.
+        if (task && linkedKeyResult && !isDelegated) {
+            void notifyKrLinkedTask({
+                taskId: task.id,
+                taskTitle: task.title,
+                keyResultTitle: linkedKeyResult.title,
+                organizationId,
+                actorUserId: userId,
+                actorName: membership.user?.name || 'Someone'
             });
         }
 

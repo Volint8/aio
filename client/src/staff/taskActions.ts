@@ -15,6 +15,7 @@ export type QuickAction =
   | 'hold'
   | 'edit'
   | 'duplicate'
+  | 'cancel'
   | 'delete';
 
 const LABEL: Record<QuickAction, string> = {
@@ -27,6 +28,7 @@ const LABEL: Record<QuickAction, string> = {
   hold: 'Put on hold',
   edit: 'Edit',
   duplicate: 'Duplicate',
+  cancel: 'Cancel task',
   delete: 'Delete',
 };
 
@@ -43,9 +45,9 @@ const canMoveToNextWeek = (task: ServerTask, today: string) => {
 export function quickActions(task: ServerTask, userId: string | null | undefined, today: string): QuickAction[] {
   const state = stateOf(task);
   const isAssignee = Boolean(userId) && task.assigneeId === userId;
-  const isHelper = Boolean(userId) && task.supporterId === userId;
   const createdByMe = Boolean(userId) && (task.createdByUserId === userId || task.createdBy?.id === userId);
-  const involved = isAssignee || isHelper;
+  // Only the owner changes the status; a supporter comments from the task page.
+  const involved = isAssignee;
   const actions: QuickAction[] = [];
   const push = (...items: QuickAction[]) => actions.push(...items);
 
@@ -69,8 +71,8 @@ export type PageAction = { action: QuickAction; label: string; hint: string; ton
 
 /** The buttons beside a task on its page, with the line under each, as the design shows them. */
 export function pageActions(task: ServerTask, userId: string | null | undefined, reviewer: string): PageAction[] {
-  const involved = Boolean(userId) && (task.assigneeId === userId || task.supporterId === userId);
-  if (!involved) return [];
+  // Only the owner changes a task's status; supporters comment.
+  if (!userId || task.assigneeId !== userId) return [];
   const edit: PageAction = { action: 'edit', label: 'Edit task', hint: 'Change the title, description, dates or OKR link.', tone: 'secondary' };
   const cap = reviewer.charAt(0).toUpperCase() + reviewer.slice(1);
   switch (stateOf(task)) {
@@ -89,7 +91,10 @@ export function pageActions(task: ServerTask, userId: string | null | undefined,
     case 'verified':
       return [{ action: 'duplicate', label: 'Duplicate task', hint: 'Verified. It counts towards your OKR and your appraisal, and can’t be changed.', tone: 'secondary' }];
     case 'hold':
-      return [{ action: 'resume', label: 'Resume task', hint: 'Moves it back to In Progress.', tone: 'primary' }, edit];
+      return [
+        { action: 'resume', label: 'Resume task', hint: 'Moves it back to In Progress.', tone: 'primary' },
+        { action: 'cancel', label: 'Cancel task', hint: 'Cancelled tasks stay in your history.', tone: 'secondary' },
+      ];
     default:
       return [{ action: 'duplicate', label: 'Duplicate task', hint: 'This task was cancelled.', tone: 'secondary' }];
   }

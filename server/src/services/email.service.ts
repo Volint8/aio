@@ -411,3 +411,55 @@ export const sendKeyResultNotificationEmail = async (params: {
 
     return sendEmail(to, subject, renderEmailWrapper(subject, bodyHtml, clientBaseUrl));
 };
+
+const escapeHtml = (value: string) => value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+/** One in-app notification, sent by email because the person chose email for it. */
+export const sendNotificationEmail = async (params: {
+    to: string;
+    name?: string | null;
+    organizationName: string;
+    message: string;
+    link?: string | null;
+}) => {
+    const clientBaseUrl = (process.env.CLIENT_URL || 'http://localhost:5173').split(',')[0].replace(/\/$/, '');
+    const path = params.link && params.link.startsWith('/') && !params.link.startsWith('//') ? params.link : '/home';
+    const subject = `${params.organizationName}: ${params.message.length > 70 ? `${params.message.slice(0, 69)}…` : params.message}`;
+    const bodyHtml = `
+        <p style="color: #151A23; font-size: 15px; line-height: 1.5; margin: 0 0 16px 0;">Hi ${escapeHtml(params.name || params.to)},</p>
+        <p style="color: #151A23; font-size: 15px; line-height: 1.55; margin: 0 0 24px 0;">${escapeHtml(params.message)}</p>
+        <div style="text-align: center; margin: 0 0 20px 0;">
+            <a href="${clientBaseUrl}${escapeHtml(path)}" style="display: inline-block; padding: 12px 24px; background-color: #151A23; color: #FFFFFF; text-decoration: none; border-radius: 4px; font-weight: 700; font-size: 14px;">Open Apraizal</a>
+        </div>
+        <p style="color: #5F6876; font-size: 12px; line-height: 1.5; margin: 0;">You get this email because you chose email for it in Settings, under Notifications. ${escapeHtml(params.organizationName)}.</p>
+    `;
+    return sendEmail(params.to, subject, renderEmailWrapper(escapeHtml(subject), bodyHtml, clientBaseUrl));
+};
+
+/** The Monday summary: a short list of lines for the week. */
+export const sendMondaySummaryEmail = async (params: {
+    to: string;
+    name?: string | null;
+    organizationName: string;
+    lines: string[];
+    link: string;
+}) => {
+    const clientBaseUrl = (process.env.CLIENT_URL || 'http://localhost:5173').split(',')[0].replace(/\/$/, '');
+    const subject = `Your week in ${params.organizationName}`;
+    const items = params.lines.map((l) => `<li style="margin: 0 0 8px 0;">${escapeHtml(l)}</li>`).join('');
+    const bodyHtml = `
+        <h2 style="font-family: Georgia, serif; font-size: 22px; font-weight: 700; color: #151A23; margin: 0 0 16px 0;">Your week</h2>
+        <p style="color: #151A23; font-size: 15px; line-height: 1.5; margin: 0 0 12px 0;">Hi ${escapeHtml(params.name || params.to)}, here's your Monday summary.</p>
+        <ul style="color: #151A23; font-size: 15px; line-height: 1.5; margin: 0 0 24px 0; padding-left: 20px;">${items}</ul>
+        <div style="text-align: center; margin: 0 0 20px 0;">
+            <a href="${clientBaseUrl}${params.link}" style="display: inline-block; padding: 12px 24px; background-color: #151A23; color: #FFFFFF; text-decoration: none; border-radius: 4px; font-weight: 700; font-size: 14px;">Open Apraizal</a>
+        </div>
+        <p style="color: #5F6876; font-size: 12px; line-height: 1.5; margin: 0;">Turn this off in Settings, under Notifications.</p>
+    `;
+    return sendEmail(params.to, subject, renderEmailWrapper(escapeHtml(subject), bodyHtml, clientBaseUrl));
+};

@@ -291,7 +291,7 @@ export function attentionItems(input: {
     items.push({
       tone: 'ok',
       title: `${readyToSign} appraisal ${readyToSign === 1 ? 'draft is' : 'drafts are'} ready to sign off`,
-      sub: 'Their self-reviews are in, so their drafts are ready.',
+      sub: 'Drafted automatically after their self-reviews came in.',
       action: 'Review', to: '/appraisals',
     });
   }

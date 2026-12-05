@@ -1,4 +1,7 @@
-/** How a member's goals are scored on Home and Goals: only verified work moves them forward. */
+/**
+ * How a member's goals are scored. A lead's or admin's latest progress check-in sets a key result's figure;
+ * until there is one, only verified work moves it forward.
+ */
 
 export type GoalTask = {
   id: string;
@@ -16,6 +19,8 @@ export type GoalKeyResult = {
   targetValue: number | null;
   weight: number;
   tasks: GoalTask[];
+  /** The latest progress check-in, 0-100, if a lead or admin has made one. */
+  checkInPct?: number | null;
 };
 
 const isVerified = (task: GoalTask) => task.approvalStatus === 'APPROVED' && task.status !== 'CANCELLED';
@@ -30,7 +35,9 @@ export const scoreKeyResult = (kr: GoalKeyResult) => {
   const verified = live.filter(isVerified);
   const actual = verified.reduce((sum, t) => sum + (Number.isFinite(t.actualValue) ? t.actualValue : 0), 0);
   let progressPct = 0;
-  if (kr.targetValue && kr.targetValue > 0 && actual > 0) {
+  if (typeof kr.checkInPct === 'number' && Number.isFinite(kr.checkInPct)) {
+    progressPct = Math.max(0, Math.min(100, kr.checkInPct));
+  } else if (kr.targetValue && kr.targetValue > 0 && actual > 0) {
     progressPct = Math.min(100, (actual / kr.targetValue) * 100);
   } else if (live.length > 0) {
     progressPct = (verified.length / live.length) * 100;

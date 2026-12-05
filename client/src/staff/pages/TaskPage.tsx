@@ -17,7 +17,7 @@ import { useTaskAction } from '../useTaskAction';
 import AlertModal from '../lead/AlertModal';
 import { ALERT_PRESETS, type AlertRequest } from '../lead/leadText';
 import VerifyComposer, { type ComposeKind } from '../lead/VerifyComposer';
-import { canVerify, peopleOf } from '../lead/leadModel';
+import { canVerify, peopleOf, verifierOf } from '../lead/leadModel';
 
 const STEPS = ['To do', 'In progress', 'In review', 'Verified'];
 const stepOf = (state: TaskState) => (state === 'todo' ? 0 : state === 'submitted' ? 2 : state === 'verified' ? 3 : 1);
@@ -125,7 +125,8 @@ export default function TaskPage() {
   const actions = pageActions(task, me, reviewer);
   const verifiable = canVerify(task, people, me, role);
   const ownerFirst = (task.assignee?.name || nameOf(org, task.assigneeId) || 'They').split(' ')[0];
-  const canAlert = role !== 'member' && !mine && Boolean(task.assigneeId);
+  const canAlert = role !== 'member' && !mine && !verifiable && Boolean(task.assigneeId);
+  const supporting = !mine && task.supporterId === me && !verifiable && !canAlert;
   const canAddEvidence = involved && state !== 'verified' && state !== 'cancelled';
   const attachments = (task.attachments || []) as Attachment[];
   const comments = (task.comments || []) as TaskComment[];
@@ -134,6 +135,10 @@ export default function TaskPage() {
   const helper = task.supporter?.name || task.supporter?.email || nameOf(org, task.supporterId);
   const done = doneDayOf(task);
   const due = dueDayOf(task);
+  const waitingOn = verifierOf(people, task.assigneeId);
+  let alertHint = `Only ${ownerFirst} can change the status of their own task.`;
+  if (state === 'submitted') alertHint = `Waiting for ${waitingOn.id ? waitingOn.name : 'the admin'} to verify. Only they can verify it.`;
+  else if (isOverdue(task, today) && due) alertHint = `Overdue since ${dateLabel(due)}.`;
   const lines = activity
     .map((entry) => ({ entry, line: activityLine(entry, { me, assigneeId: task.assigneeId, comments }) }))
     .filter((x): x is { entry: ActivityEntry; line: NonNullable<ReturnType<typeof activityLine>> } => x.line !== null);
@@ -212,11 +217,11 @@ export default function TaskPage() {
               <span>{line.text}{line.quote && <q>{line.quote}</q>}</span>
             </div>
           ))}
-          {state !== 'cancelled' && <CommentBox taskId={task.id} onPosted={async () => { toast(`Comment posted.`); await load(); }} />}
+          {state !== 'cancelled' && <CommentBox taskId={task.id} onPosted={async () => { toast('Comment posted.'); await load(); }} />}
         </section>
 
         <aside className="sa-task-side">
-          {(verifiable || canAlert) && (
+          {(verifiable || canAlert || supporting) && (
             <section className="sa-card sa-actions-card" aria-label="Lead actions">
               {verifiable && (compose ? (
                 <VerifyComposer task={task} ownerFirst={ownerFirst} kind={compose} rows={3} onCancel={() => setCompose(null)} onDone={async () => { setCompose(null); await load(); }} />
@@ -224,15 +229,27 @@ export default function TaskPage() {
                 <>
                   <div className="sa-action">
                     <button type="button" className="sa-btn is-block is-ok" onClick={() => setCompose('verify')}>Verify</button>
-                    <p className="sa-hint">It counts towards {ownerFirst}’s OKRs and appraisal once verified.</p>
+                    <p className="sa-hint">{ownerFirst} finished this{done ? ` on ${dateLabel(done)}` : ''}. Check the description and evidence first.</p>
                   </div>
                   <div className="sa-action">
                     <button type="button" className="sa-btn is-block is-danger-outline" onClick={() => setCompose('return')}>Return with comment</button>
-                    <p className="sa-hint">Say what needs changing. It goes back to In Progress for {ownerFirst}.</p>
+                    <p className="sa-hint">Sends it back to {ownerFirst} with your comment.</p>
                   </div>
                 </>
               ))}
-              {canAlert && !compose && (
+              {canAlert && state === 'verified' && (
+                <div className="sa-action">
+                  <button type="button" className="sa-btn is-block is-ok-soft" disabled>Verified</button>
+                  <p className="sa-hint">Verified by {decider}. It counts towards {ownerFirst}’s OKR and appraisal.</p>
+                </div>
+              )}
+              {supporting && (
+                <div className="sa-action">
+                  <button type="button" className="sa-btn is-block" onClick={() => document.getElementById('task-comment')?.focus()}>Add a comment below</button>
+                  <p className="sa-hint">You’re supporting {owner || ownerFirst}. Only they can change the status.</p>
+                </div>
+              )}
+              {canAlert && state !== 'verified' && (
                 <div className="sa-action">
                   <button
                     type="button" className="sa-btn is-block"
@@ -241,9 +258,9 @@ export default function TaskPage() {
                       text: isOverdue(task, today) ? ALERT_PRESETS[0].text : undefined,
                     })}
                   >
-                    Send alert
+                    Send alert to {ownerFirst}
                   </button>
-                  <p className="sa-hint">A short nudge to {ownerFirst} about this task.</p>
+                  <p className="sa-hint">{alertHint}</p>
                 </div>
               )}
             </section>
@@ -272,7 +289,7 @@ export default function TaskPage() {
               <div><dt>Due date</dt><dd>{due ? dateLabel(due) : 'No due date'}</dd></div>
             )}
             <div><dt>Priority</dt><dd>{priorityOf(task)}</dd></div>
-            <div><dt>Verified by</dt><dd>{state === 'verified' ? decider : state === 'submitted' ? `Waiting for ${reviewer}` : '—'}</dd></div>
+            <div><dt>Verified by</dt><dd>{state === 'verified' ? decider : waitingOn.id ? waitingOn.name : `${org?.name || 'Your organisation'} (admin)`}</dd></div>
             <div>
               <dt>OKR contribution</dt>
               <dd>{kr ? kr.title : 'General (not attached to any OKR)'}</dd>
@@ -287,7 +304,7 @@ export default function TaskPage() {
 }
 
 function CommentBox({ taskId, onPosted }: { taskId: string; onPosted: () => Promise<void> }) {
-  const id = useId();
+  const id = 'task-comment';
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');

@@ -101,6 +101,7 @@
 .sa-btn.is-accent { background: var(--accent); border-color: var(--accent); color: #FFFFFF; }
 .sa-btn.is-outline { border-color: var(--ink); }
 .sa-btn.is-ok { background: var(--ok); border-color: var(--ok); color: #FFFFFF; }
+.sa-btn.is-ok-soft, .sa-btn.is-ok-soft:disabled { background: #E6F2EC; border-color: #9CC8B2; color: #1F6B4A; opacity: 1; cursor: default; }
 .sa-btn.is-danger-outline { border-color: var(--danger); color: var(--danger); }
 .sa-btn.is-danger { background: var(--danger); border-color: var(--danger); color: #FFFFFF; }
 .sa-btn.is-sm { min-height: 40px; padding: 0 14px; font-size: 14px; }
@@ -481,3 +482,10 @@
 .sa-plan-banner { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 18px; align-items: center; background: var(--ink); color: #ECEDE7; border-radius: 12px; padding: 22px 24px; }
 .sa-seat-bar { height: 8px; background: #2E3540; border-radius: 4px; margin-top: 8px; overflow: hidden; }
 .sa-seat-bar > span { display: block; height: 8px; border-radius: 4px; }
+
+/* Appraisal stamp and team tag */
+.sa-ap-stamp { font-family: 'Fraunces', Georgia, serif; font-size: 10px; font-weight: 700; letter-spacing: 1.2px; border-radius: 4px; padding: 3px 8px; transform: rotate(-3deg); display: inline-block; color: #6B717B; border: 1.5px dashed #6B717B; }
+.sa-ap-stamp.is-official { color: #CC3D20; border-style: solid; border-color: #CC3D20; }
+.sa-ap-tag { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 10px; font-weight: 600; background: #ECEDE7; border: 1px solid #D9DBD3; border-radius: 4px; padding: 3px 7px; }
+.sa-step-btn { width: 36px; height: 36px; border: 1px solid #C8CBC1; background: #FFFFFF; border-radius: 8px; font-size: 16px; cursor: pointer; }
+.sa-step-btn:disabled { opacity: 0.5; cursor: default; }
