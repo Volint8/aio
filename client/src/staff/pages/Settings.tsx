@@ -1,12 +1,12 @@
-import { useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useId, useMemo, useState, type FormEvent } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import api from '../../services/api';
 import { useAuth } from '../../context/useAuth';
 import { useStaff } from '../staffContext';
 import { usePush } from '../../pwa/push';
 import { useInstall } from '../../pwa/install';
 import { errorText } from '../taskApi';
-import { teamLeadsOf } from '../taskDetailModel';
+import { teamNamesOf } from '../taskDetailModel';
 
 const browserZone = () => {
   try {
@@ -23,15 +23,21 @@ const allZones = (): string[] => {
   }
 };
 
-/** Profile & settings: name and job title, notifications and weekly prompts, password, the app, sign out. */
+/** Account Settings: profile (from Volint Suite), password, and notifications for this person. */
 export default function Settings() {
   const { user, logout } = useAuth();
   const { org } = useStaff();
   const navigate = useNavigate();
+  const { hash } = useLocation();
   const me = user?.id || '';
-  const member = org?.members?.find((m) => m.userId === me) as { teams?: Array<{ name: string }>; primaryTeam?: { name: string } | null } | undefined;
-  const teams = member?.teams?.map((t) => t.name).filter(Boolean) || (member?.primaryTeam ? [member.primaryTeam.name] : []);
-  const leads = teamLeadsOf(org, me);
+  const member = org?.members?.find((m) => m.userId === me);
+  const jobTitle = user?.jobTitle || member?.user?.jobTitle || '';
+  const teams = teamNamesOf(org, me);
+
+  // Arriving from the bell's "Notification settings": scroll to that section.
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' });
+  }, [hash]);
 
   const signOut = () => {
     logout();
@@ -39,86 +45,100 @@ export default function Settings() {
   };
 
   return (
-    <div className="sa-page sa-narrow sa-settings">
-      <h1 className="sa-settings-h1">Profile &amp; settings</h1>
-      <ProfileSection />
-      <dl className="sa-card sa-settings-facts">
-        <div><dt>Team</dt><dd>{teams.length ? teams.join(', ') : 'No team yet'}</dd></div>
-        <div><dt>Team lead</dt><dd>{leads.length ? leads.map((l) => l.name).join(', ') : 'None'}</dd></div>
-        <div><dt>Email</dt><dd>{user?.email}</dd></div>
-        <div><dt>Organisation</dt><dd>{org?.name}</dd></div>
-      </dl>
+    <>
+      <h1 className="sa-serif sa-page-title">Account Settings</h1>
+      <p className="sa-hint" style={{ marginTop: 4, fontSize: 13 }}>Your profile, role and team come from Volint Suite. Changes made there show up here automatically.</p>
+      <div className="sa-settings-cols">
+        <section className="sa-card sa-pad" aria-labelledby="profile-h">
+          <div className="sa-head-row" style={{ alignItems: 'center', marginBottom: 14 }}>
+            <h2 id="profile-h" className="sa-serif" style={{ fontSize: 19 }}>Profile</h2>
+            <span className="sa-tag">FROM VOLINT SUITE</span>
+          </div>
+          <dl className="sa-profile">
+            <div><dt>NAME</dt><dd>{user?.name || user?.email}</dd></div>
+            <div><dt>JOB TITLE</dt><dd>{jobTitle || 'Not set'}</dd></div>
+            <div><dt>APRAIZAL ROLE</dt><dd>Team member</dd></div>
+            <div><dt>TEAM</dt><dd>{teams.length ? teams.join(', ') : 'No team yet'}</dd></div>
+          </dl>
+          <p className="sa-hint" style={{ marginTop: 10 }}>These can't be edited here. Your admin manages them in Apraizal or Volint Suite.</p>
+        </section>
+        <PasswordSection />
+      </div>
       <NotificationsSection />
-      <PasswordSection />
-      <AppSection />
-      <button type="button" className="sa-btn sa-signout" onClick={signOut}>Sign out</button>
-    </div>
+      <div className="sa-phone-only" style={{ marginTop: 18 }}>
+        <button type="button" className="sa-btn is-danger-outline is-block" onClick={signOut}>Sign out</button>
+      </div>
+    </>
   );
 }
 
-function Section({ title, children, id }: { title: string; children: ReactNode; id: string }) {
-  return (
-    <section className="sa-card sa-settings-section" aria-labelledby={id}>
-      <h2 id={id}>{title}</h2>
-      {children}
-    </section>
-  );
-}
-
-function ProfileSection() {
-  const { user, updateUser } = useAuth();
-  const { toast } = useStaff();
+function PasswordSection() {
   const ids = useId();
-  const [name, setName] = useState(user?.name || '');
-  const [jobTitle, setJobTitle] = useState(user?.jobTitle || '');
+  const { toast } = useStaff();
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const changed = name.trim() !== (user?.name || '') || jobTitle.trim() !== (user?.jobTitle || '');
 
-  const save = async (event: FormEvent) => {
+  const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!user) return;
-    if (!name.trim()) {
-      setError('Add your name.');
-      return;
-    }
+    if (!current || !next) return setError('Fill in your current and new password.');
+    if (next.length < 8) return setError('Use at least 8 characters for the new password.');
+    if (next === current) return setError('Choose a password different from your current one.');
     setBusy(true);
     setError('');
     try {
-      const res = await api.put(`/auth/users/${user.id}`, { name: name.trim(), jobTitle: jobTitle.trim() || null });
-      updateUser({ ...user, ...res.data });
-      toast('Profile saved.');
+      await api.post('/auth/change-password', { currentPassword: current, newPassword: next });
+      setCurrent('');
+      setNext('');
+      toast('Password updated.');
     } catch (err) {
-      setError(errorText(err, "Your profile didn't save. Try again."));
+      const status = (err as { response?: { status?: number } })?.response?.status;
+      setError(status === 401 ? 'Your current password is not right.' : errorText(err, "Your password didn't change. Try again."));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <Section title="Profile" id={`${ids}-h`}>
-      <form className="sa-settings-form" onSubmit={save} noValidate>
-        <div>
-          <label htmlFor={`${ids}-name`} className="sa-label">Name</label>
-          <input id={`${ids}-name`} className="sa-input" value={name} maxLength={120} autoComplete="name" onChange={(e) => setName(e.target.value)} />
-        </div>
-        <div>
-          <label htmlFor={`${ids}-job`} className="sa-label">Job title <span className="sa-optional">(optional)</span></label>
-          <input id={`${ids}-job`} className="sa-input" value={jobTitle} maxLength={120} autoComplete="organization-title" onChange={(e) => setJobTitle(e.target.value)} />
-        </div>
+    <section className="sa-card sa-pad" aria-labelledby={`${ids}-h`}>
+      <h2 id={`${ids}-h`} className="sa-serif" style={{ fontSize: 19, marginBottom: 14 }}>Security</h2>
+      <form onSubmit={submit} noValidate>
+        <label htmlFor={`${ids}-cur`} className="sa-label is-caps">CURRENT PASSWORD</label>
+        <input id={`${ids}-cur`} type="password" className="sa-input" value={current} autoComplete="current-password" onChange={(e) => setCurrent(e.target.value)} />
+        <label htmlFor={`${ids}-new`} className="sa-label is-caps" style={{ marginTop: 14 }}>NEW PASSWORD</label>
+        <input id={`${ids}-new`} type="password" className="sa-input" value={next} autoComplete="new-password" onChange={(e) => setNext(e.target.value)} />
+        <p className="sa-hint" style={{ marginTop: 6 }}>At least 8 characters. You'll stay signed in on this device.</p>
         {error && <p className="sa-form-error" role="alert">{error}</p>}
-        <button type="submit" className="sa-btn is-dark" disabled={busy || !changed}>{busy ? 'Saving…' : 'Save profile'}</button>
+        <button type="submit" className="sa-btn is-dark is-block" style={{ marginTop: 16 }} disabled={busy}>{busy ? 'Updating…' : 'Update Password'}</button>
       </form>
-    </Section>
+    </section>
   );
 }
 
 type Prefs = { timezone: string | null; weeklyPrompts: boolean; devices: number };
 
+const PUSH_HINT: Record<string, string> = {
+  checking: 'Checking this device…',
+  unsupported: "This browser can't show notifications. Try Chrome, Edge, Firefox or Safari.",
+  'needs-install': 'On iPhone and iPad, install the app first; Apple only allows push for installed web apps.',
+  unavailable: "Notifications to devices aren't switched on for Apraizal yet.",
+  denied: 'Notifications are blocked for this site. Allow them in your browser settings, then come back here.',
+  off: 'Turn them on and your browser asks for permission once.',
+  on: 'You hear here when work is verified or returned, when you get a task or OKR, and for your Monday and Friday prompts. Turn this off on a shared computer.',
+};
+
+const BellIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#E8836B" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z" /><path d="M10 20a2 2 0 0 0 4 0" />
+  </svg>
+);
+
 function NotificationsSection() {
   const ids = useId();
   const { toast } = useStaff();
   const push = usePush();
+  const app = useInstall();
   const [prefs, setPrefs] = useState<Prefs | null>(null);
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState('');
@@ -148,29 +168,54 @@ function NotificationsSection() {
     }
   };
 
-  const zone = prefs?.timezone || '';
-  const zoneOptions = zones.length ? zones : [zone, detected, 'Africa/Lagos', 'Europe/London', 'UTC'].filter(Boolean);
-  const pushText: Record<string, string> = {
-    checking: 'Checking this device…',
-    unsupported: "This browser can't show notifications. Try Chrome, Edge, Firefox or Safari.",
-    'needs-install': 'On iPhone and iPad, add Apraizal to your Home Screen first (below), then turn notifications on from the app.',
-    unavailable: "Notifications aren't set up on the server yet.",
-    denied: 'Notifications are blocked for this site. Allow them in your browser settings, then come back here.',
-    off: 'Get a notification when a task is assigned, verified or returned, and for your Monday and Friday prompts.',
-    on: "You'll get notifications on this device.",
+  const install = async () => {
+    if (app.needsIosSteps) {
+      toast('In Safari, tap the Share button, then Add to Home Screen. Apraizal then opens like an app.');
+      return;
+    }
+    toast('Your browser now asks you to confirm the install. Apraizal then opens like an app.');
+    await app.install();
   };
 
+  const sendTest = async () => {
+    setSaving('test');
+    setError('');
+    try {
+      await api.post('/notifications/push/test');
+      toast('Test sent. It should pop up on this device in a moment.');
+    } catch (err) {
+      setError(errorText(err, "The test didn't send. Try again."));
+    } finally {
+      setSaving('');
+    }
+  };
+
+  const on = push.status === 'on';
+  const zone = prefs?.timezone || '';
+  const zoneOptions = zones.length ? zones : [zone, detected, 'Africa/Lagos', 'Europe/London', 'UTC'].filter(Boolean);
+  const canInstall = !app.installed && (app.canPrompt || app.needsIosSteps);
+
   return (
-    <Section title="Notifications" id={`${ids}-h`}>
-      <div className="sa-setting-row">
+    <section id="notif-settings" className="sa-card sa-pad" style={{ marginTop: 18, scrollMarginTop: 80 }} aria-labelledby={`${ids}-h`}>
+      <div className="sa-head-row">
         <div>
-          <p className="sa-setting-title">On this device</p>
-          <p className="sa-help">{pushText[push.status]}</p>
-          {prefs && prefs.devices > 0 && <p className="sa-help">Turned on for {prefs.devices === 1 ? '1 device' : `${prefs.devices} devices`}.</p>}
+          <h2 id={`${ids}-h`} className="sa-serif" style={{ fontSize: 19 }}>Notifications</h2>
+          <p className="sa-hint" style={{ marginTop: 4 }}>Everything always appears under the bell. Choose what also reaches you as a push notification.</p>
         </div>
-        {(push.status === 'on' || push.status === 'off') && (
-          <button type="button" className={`sa-btn is-small${push.status === 'off' ? ' is-dark' : ''}`} disabled={push.busy} onClick={push.status === 'on' ? push.disable : push.enable}>
-            {push.busy ? 'Working…' : push.status === 'on' ? 'Turn off' : 'Turn on'}
+        <span className="sa-tag">YOUR CHOICE · NOT SET BY YOUR ADMIN</span>
+      </div>
+
+      <div className={`sa-device${on ? ' is-on' : ''}`}>
+        <span aria-hidden="true" style={{ width: 40, height: 40, borderRadius: 10, background: '#161B22', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><BellIcon /></span>
+        <div className="sa-device-text">
+          <p>{on ? 'Push notifications are on for this device' : 'Push notifications are off on this device'}</p>
+          <p className="sa-hint" style={{ marginTop: 2 }}>{PUSH_HINT[push.status]}</p>
+          {prefs && prefs.devices > 0 && <p className="sa-hint" style={{ marginTop: 2 }}>On for {prefs.devices === 1 ? '1 device' : `${prefs.devices} devices`} in all.</p>}
+        </div>
+        {canInstall && <button type="button" className="sa-btn is-outline is-sm" onClick={() => void install()}>Install app</button>}
+        {(on || push.status === 'off') && (
+          <button type="button" className={`sa-btn is-sm${on ? '' : ' is-accent'}`} disabled={push.busy} onClick={on ? push.disable : push.enable}>
+            {push.busy ? 'Working…' : on ? 'Turn off' : 'Turn on push'}
           </button>
         )}
       </div>
@@ -179,118 +224,46 @@ function NotificationsSection() {
       {failed ? (
         <p className="sa-form-error" role="alert">We couldn't load your notification settings. Reload the page to try again.</p>
       ) : !prefs ? (
-        <p className="sa-help" role="status">Loading…</p>
+        <p className="sa-hint" role="status" style={{ marginTop: 16 }}>Loading…</p>
       ) : (
         <>
-          <label className="sa-switch sa-setting-switch">
-            <input
-              type="checkbox" checked={prefs.weeklyPrompts} disabled={saving === 'prompts'}
-              onChange={(e) => patch({ weeklyPrompts: e.target.checked }, 'prompts', e.target.checked ? 'Weekly prompts on.' : 'Weekly prompts off.')}
-            />
-            <span className="sa-switch-track" aria-hidden />
-            <span>
-              <span className="sa-switch-label">Monday and Friday prompts</span>
-              <span className="sa-switch-sub">A Monday morning nudge to plan your week, and a Friday evening one to mark what you did.</span>
-            </span>
-          </label>
-          <div>
-            <label htmlFor={`${ids}-tz`} className="sa-label">Time zone</label>
-            <select
-              id={`${ids}-tz`} className="sa-input" value={zone} disabled={saving === 'tz'}
-              onChange={(e) => patch({ timezone: e.target.value }, 'tz', 'Time zone saved.')}
+          <div className="sa-setting">
+            <button
+              type="button" role="switch" aria-checked={prefs.weeklyPrompts} aria-labelledby={`${ids}-wp`} className="sa-switch" disabled={saving === 'prompts'}
+              onClick={() => patch({ weeklyPrompts: !prefs.weeklyPrompts }, 'prompts', prefs.weeklyPrompts ? 'Monday and Friday prompts off.' : 'Monday and Friday prompts on.')}
             >
-              {!zone && <option value="">Africa/Lagos (default)</option>}
-              {zoneOptions.map((z) => <option key={z} value={z}>{z.replace(/_/g, ' ')}</option>)}
-            </select>
-            <p className="sa-help">Prompts arrive at 8:30 am on Monday and 4:30 pm on Friday in this time zone.</p>
-            {detected && detected !== zone && (
-              <button type="button" className="sa-linkbtn is-inline" onClick={() => patch({ timezone: detected }, 'tz', 'Time zone saved.')}>
-                Use this device's time zone ({detected.replace(/_/g, ' ')})
-              </button>
-            )}
+              <span />
+            </button>
+            <div className="sa-setting-text">
+              <p id={`${ids}-wp`}>Monday and Friday prompts</p>
+              <p className="sa-hint" style={{ marginTop: 2 }}>A Monday morning nudge to plan your week, and a Friday afternoon one to mark what you did.</p>
+            </div>
+          </div>
+          <div className="sa-setting">
+            <div className="sa-setting-text">
+              <label htmlFor={`${ids}-tz`} style={{ display: 'block', fontSize: 15, fontWeight: 600 }}>Time zone</label>
+              <p className="sa-hint" style={{ margin: '2px 0 8px' }}>Prompts arrive at 8:30 am on Monday and 4:30 pm on Friday in this time zone.</p>
+              <select
+                id={`${ids}-tz`} className="sa-select" style={{ width: '100%', maxWidth: 360 }} value={zone} disabled={saving === 'tz'}
+                onChange={(e) => patch({ timezone: e.target.value }, 'tz', 'Time zone saved.')}
+              >
+                {!zone && <option value="">Africa/Lagos (default)</option>}
+                {zoneOptions.map((z) => <option key={z} value={z}>{z.replace(/_/g, ' ')}</option>)}
+              </select>
+              {detected && detected !== zone && (
+                <button type="button" className="sa-link is-underline" style={{ display: 'block', marginTop: 6 }} onClick={() => patch({ timezone: detected }, 'tz', 'Time zone saved.')}>
+                  Use this device's time zone ({detected.replace(/_/g, ' ')})
+                </button>
+              )}
+            </div>
           </div>
         </>
       )}
       {error && <p className="sa-form-error" role="alert">{error}</p>}
-    </Section>
-  );
-}
-
-function PasswordSection() {
-  const ids = useId();
-  const { toast } = useStaff();
-  const [current, setCurrent] = useState('');
-  const [next, setNext] = useState('');
-  const [confirm, setConfirm] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!current || !next) return setError('Fill in your current and new password.');
-    if (next.length < 8) return setError('Use at least 8 characters for the new password.');
-    if (next !== confirm) return setError("The new passwords don't match.");
-    if (next === current) return setError('Choose a password different from your current one.');
-    setBusy(true);
-    setError('');
-    try {
-      await api.post('/auth/change-password', { currentPassword: current, newPassword: next });
-      setCurrent('');
-      setNext('');
-      setConfirm('');
-      toast('Password changed.');
-    } catch (err) {
-      const status = (err as { response?: { status?: number } })?.response?.status;
-      setError(status === 401 ? 'Your current password is not right.' : errorText(err, "Your password didn't change. Try again."));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <Section title="Password" id={`${ids}-h`}>
-      <form className="sa-settings-form" onSubmit={submit} noValidate>
-        <div>
-          <label htmlFor={`${ids}-cur`} className="sa-label">Current password</label>
-          <input id={`${ids}-cur`} type="password" className="sa-input" value={current} autoComplete="current-password" onChange={(e) => setCurrent(e.target.value)} />
-        </div>
-        <div>
-          <label htmlFor={`${ids}-new`} className="sa-label">New password</label>
-          <input id={`${ids}-new`} type="password" className="sa-input" value={next} autoComplete="new-password" onChange={(e) => setNext(e.target.value)} aria-describedby={`${ids}-hint`} />
-          <p id={`${ids}-hint`} className="sa-help">At least 8 characters.</p>
-        </div>
-        <div>
-          <label htmlFor={`${ids}-conf`} className="sa-label">Confirm new password</label>
-          <input id={`${ids}-conf`} type="password" className="sa-input" value={confirm} autoComplete="new-password" onChange={(e) => setConfirm(e.target.value)} />
-        </div>
-        {error && <p className="sa-form-error" role="alert">{error}</p>}
-        <button type="submit" className="sa-btn is-dark" disabled={busy}>{busy ? 'Changing…' : 'Change password'}</button>
-      </form>
-    </Section>
-  );
-}
-
-function AppSection() {
-  const ids = useId();
-  const app = useInstall();
-  const [result, setResult] = useState('');
-  return (
-    <Section title="Get the app" id={`${ids}-h`}>
-      {app.installed ? (
-        <p className="sa-help">You're using the installed app.</p>
-      ) : app.canPrompt ? (
-        <>
-          <p className="sa-help">Install Apraizal on this phone or computer for quick access and reminders.</p>
-          <button type="button" className="sa-btn is-dark" onClick={async () => setResult((await app.install()) === 'accepted' ? 'Installed. Open Apraizal from your home screen or apps.' : '')}>
-            Install Apraizal
-          </button>
-        </>
-      ) : app.needsIosSteps ? (
-        <p className="sa-help">In Safari, tap the Share button, then <strong>Add to Home Screen</strong>. Open Apraizal from there to get notifications.</p>
-      ) : (
-        <p className="sa-help">Open this page in Chrome or Edge to install it, or use your browser's menu: <strong>Install app</strong> or <strong>Add to Home Screen</strong>.</p>
-      )}
-      {result && <p className="sa-added" role="status">{result}</p>}
-    </Section>
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 18 }}>
+        <button type="button" className="sa-btn is-outline is-sm" disabled={saving === 'test' || !on} onClick={() => void sendTest()}>Send me a test notification</button>
+        <span className="sa-hint" style={{ alignSelf: 'center' }}>{on ? 'Changes save automatically.' : 'Turn on push first to send a test.'}</span>
+      </div>
+    </section>
   );
 }
