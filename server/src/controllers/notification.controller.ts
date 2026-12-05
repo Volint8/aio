@@ -38,6 +38,8 @@ export const sendAlert = async (req: Request, res: Response) => {
   try {
     const senderId = (req as any).user.userId;
     const { organizationId, targetType, targetId, type, message } = req.body;
+    // An in-app page the alert opens, e.g. the task it's about. Anything else is dropped.
+    const link = typeof req.body.link === 'string' && /^\/[a-z0-9/_-]*$/i.test(req.body.link) ? req.body.link : null;
 
     if (!organizationId || !targetType || !targetId || !type || !message) {
       return res.status(400).json({ error: 'All fields are required' });
@@ -107,8 +109,12 @@ export const sendAlert = async (req: Request, res: Response) => {
           }
         });
 
-        if (targetMembership?.role !== 'ADMIN') {
-          return res.status(403).json({ error: 'Team leads can only send individual alerts to admins' });
+        // A lead can nudge an admin, or a member of a team they lead.
+        const targetTeamIds = getMembershipTeamIds(await getMembershipWithTeams(prisma, targetId, organizationId));
+        const ledTeamIds = (await prisma.team.findMany({ where: { organizationId, leadUserId: senderId }, select: { id: true } })).map((t) => t.id);
+        const leadsTarget = targetMembership?.role === 'MEMBER' && targetTeamIds.some((teamId) => ledTeamIds.includes(teamId));
+        if (targetMembership?.role !== 'ADMIN' && !leadsTarget) {
+          return res.status(403).json({ error: 'Team leads can only send individual alerts to admins or members of their own team' });
         }
       } else {
         return res.status(403).json({ error: 'Team leads can only send alerts to admins or their own team' });
@@ -126,7 +132,8 @@ export const sendAlert = async (req: Request, res: Response) => {
               targetType: 'INDIVIDUAL',
               targetId: admin.userId,
               type,
-              message
+              message,
+              link
             },
             include: {
               sender: { select: { name: true, email: true } },
@@ -178,7 +185,8 @@ export const sendAlert = async (req: Request, res: Response) => {
         targetType,
         targetId,
         type,
-        message
+        message,
+        link
       },
       include: {
         sender: { select: { name: true, email: true } },

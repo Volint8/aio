@@ -50,6 +50,7 @@ model User {
   pushSubscriptions         PushSubscription[]
   weeklyPromptLogs          WeeklyPromptLog[]
   selfReviews               SelfReview[]
+  okrComments               OkrComment[]
 }
 
 model Organization {
@@ -71,6 +72,22 @@ model Organization {
   clients          Client[]
   notifications    Notification[]
   quotes           Quote[]
+  cycleStart       DateTime? // The review cycle: OKR dates, reminders and appraisals follow it
+  cycleEnd         DateTime?
+  reviewDue        DateTime? // When self-reviews are due
+}
+
+/// A comment an admin or team lead leaves on someone's key result.
+model OkrComment {
+  id          String       @id @default(uuid())
+  keyResultId String
+  userId      String
+  text        String
+  createdAt   DateTime     @default(now())
+  keyResult   OkrKeyResult @relation(fields: [keyResultId], references: [id], onDelete: Cascade)
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([keyResultId])
 }
 
 model Quote {
@@ -277,6 +294,10 @@ model OkrKeyResult {
   assignedUser      User?          @relation("AssignedKeyResults", fields: [assignedUserId], references: [id])
   approver          User?          @relation("ApprovedKeyResults", fields: [approvedBy], references: [id])
   impacts           TaskKrImpact[]
+  objective         String? // The person's own objective, in the words of whoever set it
+  baseline          String? // Where it stood when it was set, e.g. "Takes 9 days today"
+  createdById       String? // Who set it (an admin, or the person's team lead)
+  comments          OkrComment[]
 
   @@index([assignedUserId])
   @@index([isGeneral])
@@ -488,16 +509,16 @@ model WebhookEvent {
 
 // One browser or installed app that receives push notifications for a person.
 model PushSubscription {
-  id         String   @id @default(uuid())
+  id         String    @id @default(uuid())
   userId     String
-  endpoint   String   @unique
+  endpoint   String    @unique
   p256dh     String
   auth       String
   userAgent  String?
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
   lastUsedAt DateTime?
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
 }

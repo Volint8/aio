@@ -2,6 +2,9 @@ import { Router } from 'express';
 import { getMySelfReview, listSelfReviews, saveMySelfReview, submitMySelfReview } from '../controllers/selfReview.controller';
 import { getMyGoals } from '../controllers/goals.controller';
 import {
+  commentOnKeyResult, createKeyResult, getOkrBoard, getReviewStatus, listSignedAppraisals, signOffAppraisal, updateCycle,
+} from '../controllers/leadership.controller';
+import {
     getOrgs,
     createOrg,
     updateOrg,
@@ -78,6 +81,13 @@ router.get('/:id/self-review', authenticateToken, getMySelfReview);
 router.put('/:id/self-review', authenticateToken, saveMySelfReview);
 router.post('/:id/self-review/submit', authenticateToken, submitMySelfReview);
 router.get('/:id/self-reviews', authenticateToken, listSelfReviews);
+router.get('/:id/review-status', authenticateToken, getReviewStatus);
+router.put('/:id/cycle', authenticateToken, updateCycle);
+router.get('/:id/okr-board', authenticateToken, getOkrBoard);
+router.post('/:id/key-results', authenticateToken, createKeyResult);
+router.post('/:id/key-results/:keyResultId/comments', authenticateToken, commentOnKeyResult);
+router.get('/:id/appraisals/signed', authenticateToken, listSignedAppraisals);
+router.post('/:id/appraisals/sign-off', authenticateToken, signOffAppraisal);
 router.post('/:id/members', authenticateToken, addMember);
 router.patch('/:id/members/:memberId/role', authenticateToken, updateMemberRole);
 router.post('/:id/invites', authenticateToken, createInvite);
