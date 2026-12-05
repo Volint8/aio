@@ -3,6 +3,7 @@ import { PrismaClient } from '@prisma/client';
 import { sendTaskAssignmentEmail, sendTaskAlertEmail } from '../services/email.service';
 import { normalizeOrgName } from '../utils/org.utils';
 import { getAccessibleTeamIds, getMembershipTeamIds, getMembershipWithTeams, uniqueIds } from '../utils/membership.utils';
+import { pushForNotifications } from '../services/push.service';
 
 const prisma = new PrismaClient();
 const completedTaskStatuses = ['COMPLETED', 'DONE'];
@@ -69,8 +70,9 @@ const notifyTaskAssignment = async (params: {
     organizationName: string;
     dueDate?: Date | null;
     priority?: string | null;
+    taskId?: string;
 }) => {
-    const { assigneeId, assignerId, taskTitle, organizationId, organizationName, dueDate, priority } = params;
+    const { assigneeId, assignerId, taskTitle, organizationId, organizationName, dueDate, priority, taskId } = params;
 
     if (!assigneeId || assigneeId === assignerId) {
         return;
@@ -90,16 +92,18 @@ const notifyTaskAssignment = async (params: {
 
         // Create in-app notification
         if (assignee) {
-            await prisma.notification.create({
+            const created = await prisma.notification.create({
                 data: {
                     organizationId,
                     senderId: assignerId,
                     targetType: 'INDIVIDUAL',
                     targetId: assigneeId,
                     type: 'PRIORITY_ALERT',
-                    message: `New task assigned to you: ${taskTitle}`
+                    message: `New task assigned to you: ${taskTitle}`,
+                    link: taskId ? `/tasks/${taskId}` : null
                 }
             });
+            void pushForNotifications(created);
         }
 
         // Send email notification
@@ -125,7 +129,7 @@ const notifyTaskPendingApproval = async (params: {
     organizationId: string;
     actorUserId: string;
 }) => {
-    const { taskTitle, organizationId, actorUserId } = params;
+    const { taskId, taskTitle, organizationId, actorUserId } = params;
 
     try {
         const actorMembership = await getMembershipWithTeams(prisma, actorUserId, organizationId);
@@ -153,28 +157,67 @@ const notifyTaskPendingApproval = async (params: {
         const targetIds = Array.from(new Set(reviewers.map((reviewer) => reviewer.userId)))
             .filter((targetId) => targetId !== actorUserId);
 
-        await prisma.notification.createMany({
-            data: [
-                {
-                    organizationId,
-                    senderId: actorUserId,
-                    targetType: 'INDIVIDUAL',
-                    targetId: actorUserId,
-                    type: 'PRIORITY_ALERT',
-                    message: `Task submitted and awaiting approval: ${taskTitle}`
-                },
-                ...targetIds.map((targetId) => ({
-                    organizationId,
-                    senderId: actorUserId,
-                    targetType: 'INDIVIDUAL',
-                    targetId,
-                    type: 'PRIORITY_ALERT',
-                    message: `Task pending approval: ${taskTitle}`
-                }))
-            ]
-        });
+        const rows = [
+            {
+                organizationId,
+                senderId: actorUserId,
+                targetType: 'INDIVIDUAL',
+                targetId: actorUserId,
+                type: 'PRIORITY_ALERT',
+                message: `Task submitted and awaiting approval: ${taskTitle}`,
+                link: `/tasks/${taskId}`
+            },
+            ...targetIds.map((targetId) => ({
+                organizationId,
+                senderId: actorUserId,
+                targetType: 'INDIVIDUAL',
+                targetId,
+                type: 'PRIORITY_ALERT',
+                message: `Task pending approval: ${taskTitle}`,
+                link: '/dashboard'
+            }))
+        ];
+        await prisma.notification.createMany({ data: rows });
+        void pushForNotifications(rows);
     } catch (error) {
         console.error('Task approval notification failed:', error);
+    }
+};
+
+/** Tells the people doing a task that a reviewer verified it or sent it back. */
+const notifyTaskDecision = async (params: {
+    taskId: string;
+    taskTitle: string;
+    organizationId: string;
+    reviewerId: string;
+    decision: 'APPROVED' | 'REJECTED';
+    note?: string | null;
+    assigneeId?: string | null;
+    supporterId?: string | null;
+}) => {
+    const { taskId, taskTitle, organizationId, reviewerId, decision, note, assigneeId, supporterId } = params;
+    try {
+        const targets = Array.from(new Set([assigneeId, supporterId].filter((id): id is string => Boolean(id) && id !== reviewerId)));
+        if (targets.length === 0) return;
+        const reviewer = await prisma.user.findUnique({ where: { id: reviewerId }, select: { name: true, email: true } });
+        const reviewerName = reviewer?.name || reviewer?.email || 'Your reviewer';
+        const trimmedNote = typeof note === 'string' ? note.trim() : '';
+        const message = decision === 'APPROVED'
+            ? `${reviewerName} verified "${taskTitle}".`
+            : `${reviewerName} returned "${taskTitle}"${trimmedNote ? `: ${trimmedNote}` : '. Open it to see what to change.'}`;
+        const rows = targets.map((targetId) => ({
+            organizationId,
+            senderId: reviewerId,
+            targetType: 'INDIVIDUAL',
+            targetId,
+            type: decision === 'APPROVED' ? 'TASK_VERIFIED' : 'TASK_RETURNED',
+            message: message.length > 500 ? `${message.slice(0, 499)}…` : message,
+            link: `/tasks/${taskId}`
+        }));
+        await prisma.notification.createMany({ data: rows });
+        void pushForNotifications(rows);
+    } catch (error) {
+        console.error('Task decision notification failed:', error);
     }
 };
 
@@ -607,7 +650,8 @@ export const createTask = async (req: Request, res: Response) => {
             organizationId: organizationId,
             organizationName: task?.organization?.name || '',
             dueDate: task?.dueDate,
-            priority: task?.priority
+            priority: task?.priority,
+            taskId: task?.id
         });
 
         // emit socket event for real-time updates
@@ -1069,7 +1113,8 @@ export const updateTask = async (req: Request, res: Response) => {
                 organizationId: task.organizationId,
                 organizationName: updatedTask?.organization?.name || '',
                 dueDate: updatedTask?.dueDate,
-                priority: updatedTask?.priority
+                priority: updatedTask?.priority,
+                taskId: task.id
             });
         }
 
@@ -1083,6 +1128,19 @@ export const updateTask = async (req: Request, res: Response) => {
                 taskTitle: updatedTask.title,
                 organizationId: task.organizationId,
                 actorUserId: userId
+            });
+        }
+
+        if (updatedTask && (approvalAction === 'APPROVE' || approvalAction === 'REJECT')) {
+            void notifyTaskDecision({
+                taskId: updatedTask.id,
+                taskTitle: updatedTask.title,
+                organizationId: task.organizationId,
+                reviewerId: userId,
+                decision: approvalAction === 'APPROVE' ? 'APPROVED' : 'REJECTED',
+                note: approvalNotes,
+                assigneeId: updatedTask.assigneeId,
+                supporterId: updatedTask.supporterId
             });
         }
 
@@ -1103,16 +1161,18 @@ export const updateTask = async (req: Request, res: Response) => {
                     });
                     const modifierName = modifierUser?.name || modifierUser?.email || 'a reviewer';
 
-                    await prisma.notification.create({
+                    const created = await prisma.notification.create({
                         data: {
                             organizationId: task.organizationId,
                             senderId: userId,
                             targetType: 'INDIVIDUAL',
                             targetId: task.assigneeId,
                             type: 'PRIORITY_ALERT',
-                            message: `Your task "${updatedTask.title}" was modified by ${modifierName}.`
+                            message: `Your task "${updatedTask.title}" was modified by ${modifierName}.`,
+                            link: `/tasks/${task.id}`
                         }
                     });
+                    void pushForNotifications(created);
                 } catch (notifErr) {
                     console.error('Failed to send modification notification:', notifErr);
                 }
@@ -1985,6 +2045,13 @@ export const submitWork = async (req: Request, res: Response) => {
             return created;
         });
 
+        void notifyTaskPendingApproval({
+            taskId,
+            taskTitle: task.title,
+            organizationId: task.organizationId,
+            actorUserId: userId
+        });
+
         res.json({ message: 'Work submitted successfully', submission });
     } catch (error) {
         console.error('Submit work error:', error);
@@ -2141,6 +2208,19 @@ export const reviewSubmission = async (req: Request, res: Response) => {
 
             return updated;
         });
+
+        if (status === 'APPROVED' || status === 'REJECTED') {
+            void notifyTaskDecision({
+                taskId,
+                taskTitle: task.title,
+                organizationId: task.organizationId,
+                reviewerId: userId,
+                decision: status,
+                note: reviewNotes,
+                assigneeId: task.assigneeId,
+                supporterId: task.supporterId
+            });
+        }
 
         res.json({ message: 'Submission reviewed successfully', submission });
     } catch (error) {
@@ -2374,16 +2454,18 @@ export const upsertTaskKrImpacts = async (req: Request, res: Response) => {
                     if (matched) {
                         try {
                             // create in-app notification
-                            await prisma.notification.create({
+                            const created = await prisma.notification.create({
                                 data: {
                                     organizationId: taskWithOrg.organizationId,
                                     senderId: userId,
                                     targetType: 'INDIVIDUAL',
                                     targetId: matched.user.id,
                                     type: 'PRIORITY_ALERT',
-                                    message: `You've been mentioned in task "${taskWithOrg.title}" via metric: ${metric}`
+                                    message: `You've been mentioned in task "${taskWithOrg.title}" via metric: ${metric}`,
+                                    link: `/tasks/${taskId}`
                                 }
                             });
+                            void pushForNotifications(created);
 
                             // send email (silent fail)
                             if (matched.user.email) {

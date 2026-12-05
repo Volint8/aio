@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
 import { sendEmail } from '../services/email.service';
+import { pushForNotifications } from '../services/push.service';
 import { getAccessibleTeamIds, getMembershipTeamIds, getMembershipWithTeams, uniqueIds } from '../utils/membership.utils';
 
 const prisma = new PrismaClient();
@@ -135,6 +136,8 @@ export const sendAlert = async (req: Request, res: Response) => {
         )
       );
 
+      void pushForNotifications(notifications);
+
       const notification = notifications[0];
       const subject = `Alert: ${type.replace('_', ' ')}`;
       const clientBaseUrl = (process.env.CLIENT_URL || 'http://localhost:5173').split(',')[0].replace(/\/$/, '');
@@ -182,6 +185,8 @@ export const sendAlert = async (req: Request, res: Response) => {
         organization: { select: { name: true } }
       }
     });
+
+    void pushForNotifications(notification);
 
     // Identify recipients and send emails
     let recipientEmails: string[] = [];

@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { Prisma, PrismaClient } from '@prisma/client';
+import { pushForNotifications } from '../services/push.service';
 import { buildOrgNameSuggestions, makeUniqueOrgName, makeUniqueSlug, normalizeOrgName } from '../utils/org.utils';
 import { generateInviteToken, getEmailDomain, hashToken, isWorkEmail, normalizeEmail } from '../utils/auth.utils';
 import { sendInviteEmail, sendOkrNotificationEmail, sendKeyResultNotificationEmail } from '../services/email.service';
@@ -1949,16 +1950,18 @@ const notifyAssignedKeyResults = async (params: {
       seenUsers.add(`${kr.id}:${assignee.id}`);
 
       try {
-        await prisma.notification.create({
+        const created = await prisma.notification.create({
           data: {
             organizationId,
             senderId: actorUserId,
             targetType: 'INDIVIDUAL',
             targetId: assignee.id,
             type: 'PRIORITY_ALERT',
-            message: `You have been assigned a key result: ${kr.title}`
+            message: `You have been assigned a key result: ${kr.title}`,
+            link: '/goals'
           }
         });
+        void pushForNotifications(created);
 
         await sendKeyResultNotificationEmail({
           to: assignee.email,
@@ -2210,16 +2213,18 @@ export const createOkr = async (req: Request, res: Response) => {
                 });
 
                 if (team) {
-                  await prisma.notification.create({
+                  const created = await prisma.notification.create({
                     data: {
                       organizationId,
                       senderId: userId,
                       targetType: 'TEAM',
                       targetId: assignment.targetId,
                       type: 'PRIORITY_ALERT',
-                      message: `New OKR assigned to ${team.name}: ${okr.title}`
+                      message: `New OKR assigned to ${team.name}: ${okr.title}`,
+                      link: '/goals'
                     }
                   });
+                  void pushForNotifications(created);
 
                   for (const member of team.members) {
                     try {
@@ -2637,16 +2642,18 @@ export const updateOkr = async (req: Request, res: Response) => {
         const { sendEmail } = require('../services/email.service');
         await Promise.all(recipientEmails.map(email => sendEmail(email, subject, html)));
 
-        await prisma.notification.create({
+        const created = await prisma.notification.create({
           data: {
             organizationId,
             senderId: userId,
             targetType: 'TEAM',
             targetId: teamIds[0] || organizationId,
             type: 'OKR_COMPLETED',
-            message: `OKR "${updated.title}" has been completed.`
+            message: `OKR "${updated.title}" has been completed.`,
+            link: '/goals'
           }
         });
+        void pushForNotifications(created);
 
       } catch (notifyError) {
         console.error('Failed to send OKR completion alert:', notifyError);
@@ -2785,6 +2792,7 @@ export const reviewKeyResult = async (req: Request, res: Response) => {
           targetType: 'INDIVIDUAL',
           targetId: keyResult.assignedUserId,
           type: 'PRIORITY_ALERT',
+          link: '/goals',
           message:
             status === 'APPROVED'
               ? `Your key result "${keyResult.title}" was approved`
@@ -2792,7 +2800,7 @@ export const reviewKeyResult = async (req: Request, res: Response) => {
                 ? `Your key result "${keyResult.title}" was rejected and needs revision`
                 : `Your key result "${keyResult.title}" was returned to pending review`
         }
-      }).catch(() => undefined);
+      }).then((created) => { void pushForNotifications(created); }).catch(() => undefined);
     }
 
     return res.json(updated);

@@ -45,6 +45,10 @@ model User {
   activityLogs              ActivityLog[]
   assignedKeyResults        OkrKeyResult[]       @relation("AssignedKeyResults")
   approvedKeyResults        OkrKeyResult[]       @relation("ApprovedKeyResults")
+  timezone                  String? // IANA zone used for weekly prompts, e.g. Africa/Lagos
+  weeklyPrompts             Boolean              @default(true) // Monday plan and Friday wrap-up reminders
+  pushSubscriptions         PushSubscription[]
+  weeklyPromptLogs          WeeklyPromptLog[]
 }
 
 model Organization {
@@ -405,6 +409,7 @@ model Notification {
   targetId       String
   type           String // DEADLINE_REMINDER, PRIORITY_ALERT, FEEDBACK
   message        String
+  link           String? // In-app path to open, e.g. /tasks/abc
   isRead         Boolean      @default(false)
   dismissedBy    Json         @default("[]") // Array of user IDs that cleared this notification
   createdAt      DateTime     @default(now())
@@ -475,4 +480,32 @@ model WebhookEvent {
 
   @@index([eventId])
   @@index([eventType])
+}
+
+// One browser or installed app that receives push notifications for a person.
+model PushSubscription {
+  id         String   @id @default(uuid())
+  userId     String
+  endpoint   String   @unique
+  p256dh     String
+  auth       String
+  userAgent  String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  lastUsedAt DateTime?
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// Records each weekly prompt sent so a person gets it once a week, even across restarts.
+model WeeklyPromptLog {
+  id        String   @id @default(uuid())
+  userId    String
+  kind      String // PLAN (Monday) or WRAP_UP (Friday)
+  weekKey   String // Monday of the week in the person's zone, YYYY-MM-DD
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, kind, weekKey])
 }
