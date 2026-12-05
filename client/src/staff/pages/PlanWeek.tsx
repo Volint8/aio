@@ -4,25 +4,22 @@ import { useAuth } from '../../context/useAuth';
 import { useStaff } from '../staffContext';
 import { compareTasks, dueDayOf, isOpen, stageOf, stateOf, type ServerTask } from '../taskModel';
 import { errorText, setTaskDue } from '../taskApi';
-import { useMyGoals } from '../useMyGoals';
-import { dateLabel, dayName, defaultPlanDay, planWeekOf, weekEndOf, workDays } from '../week';
+import { dateLabel, dayName, defaultPlanDay, planWeekOf, weekEndOf } from '../week';
 import { firstNameOf } from '../format';
-import TaskCard from '../components/TaskCard';
-import QuickAdd from '../components/QuickAdd';
+import { useTaskForm } from '../taskFormContext';
+import WeekRow from '../components/WeekRow';
 
 /** Monday's prompt lands here: see what's carried over and due, then add the rest of the week in a few taps. */
 export default function PlanWeek() {
   const { user } = useAuth();
-  const { org, tasks, tasksLoaded, today, refreshTasks, toast } = useStaff();
+  const { tasks, tasksLoaded, today, refreshTasks, toast } = useStaff();
+  const openForm = useTaskForm();
   const userId = user?.id || '';
   const weekStart = planWeekOf(today);
   const weekEnd = weekEndOf(weekStart);
-  const days = workDays(weekStart);
   const landing = defaultPlanDay(today);
-  const { keyResults } = useMyGoals(org?.id, userId, today);
   const [busyId, setBusyId] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [addedIds, setAddedIds] = useState<string[]>([]);
 
   const { carried, thisWeek, undated } = useMemo(() => {
     const active = tasks.filter((t) => stageOf(stateOf(t)) === 'active').sort(compareTasks);
@@ -60,101 +57,67 @@ export default function PlanWeek() {
   const moveLabel = landing === today ? 'Do it today' : `Move to ${dayName(landing)}`;
   const name = firstNameOf(user?.name, user?.email);
 
+  const error = (task: ServerTask) => (errors[task.id] ? <p className="sa-form-error" role="alert">{errors[task.id]}</p> : null);
+  const moveButton = (task: ServerTask, label: string, busyLabel: string) => task.assigneeId === userId && (
+    <button type="button" className="sa-btn is-xs" disabled={busyId === task.id} onClick={() => move(task, landing)}>
+      {busyId === task.id ? busyLabel : label}
+    </button>
+  );
+
   return (
-    <div className="sa-page sa-narrow">
-      <header className="sa-page-head">
-        <p className="sa-eyebrow">Week of {dateLabel(weekStart)}</p>
-        <h1>Plan your week{name ? `, ${name}` : ''}</h1>
-        <p className="sa-lede">See what's waiting, then add anything else you'll work on. It takes a minute.</p>
-      </header>
+    <>
+      <div className="sa-head-row">
+        <div>
+          <p className="sa-eyebrow">WEEK OF {dateLabel(weekStart).toUpperCase()}</p>
+          <h1 className="sa-serif sa-page-title" style={{ marginTop: 4 }}>Plan your week{name ? `, ${name}` : ''}</h1>
+          <p className="sa-hint" style={{ marginTop: 4 }}>See what's waiting, then add anything else you'll work on. It takes a minute.</p>
+        </div>
+        <div className="sa-head-action">
+          <button type="button" className="sa-btn is-dark" onClick={() => openForm({ mode: 'create', status: 'todo', date: landing })}>+ New Task</button>
+          <p className="sa-hint">Due {dayName(landing)} {dateLabel(landing)} unless you pick another day.</p>
+        </div>
+      </div>
 
       {!tasksLoaded ? (
-        <p className="sa-loading" role="status">Loading your tasks…</p>
+        <p className="sa-loading" role="status" style={{ marginTop: 18 }}>Loading your tasks…</p>
       ) : (
         <>
           {carried.length > 0 && (
-            <section className="sa-group" aria-labelledby="plan-carried">
-              <h2 id="plan-carried" className="sa-group-title is-attention">Carried over · {carried.length}</h2>
-              <div className="sa-stack">
+            <section className="sa-week-group" aria-labelledby="plan-carried">
+              <h2 id="plan-carried" className="sa-serif">Carried over · {carried.length}</h2>
+              <div className="sa-card">
                 {carried.map((task) => (
-                  <TaskCard
-                    key={task.id}
-                    task={task}
-                    today={today}
-                    userId={userId}
-                    status={errors[task.id] ? <p className="sa-form-error" role="alert">{errors[task.id]}</p> : null}
-                    actions={task.assigneeId === userId && (
-                      <button type="button" className="sa-btn is-small" disabled={busyId === task.id} onClick={() => move(task, landing)}>
-                        {busyId === task.id ? 'Moving…' : moveLabel}
-                      </button>
-                    )}
-                  />
+                  <WeekRow key={task.id} task={task} today={today} note={error(task)}>{moveButton(task, moveLabel, 'Moving…')}</WeekRow>
                 ))}
               </div>
             </section>
           )}
 
-          <section className="sa-group" aria-labelledby="plan-week">
-            <h2 id="plan-week" className="sa-group-title">Due this week · {thisWeek.length}</h2>
-            {thisWeek.length === 0 ? (
-              <p className="sa-empty-line">Nothing is due this week yet.</p>
-            ) : (
-              <div className="sa-stack">
-                {thisWeek.map((task) => (
-                  <TaskCard key={task.id} task={task} today={today} userId={userId} status={addedIds.includes(task.id) ? <p className="sa-task-flag">Just added</p> : null} />
-                ))}
-              </div>
-            )}
+          <section className="sa-week-group" aria-labelledby="plan-week">
+            <h2 id="plan-week" className="sa-serif">Due this week · {thisWeek.length}</h2>
+            <div className="sa-card">
+              {thisWeek.length === 0 ? (
+                <p className="sa-hint" style={{ padding: '14px 20px' }}>Nothing is due this week yet. Use + New Task to plan something.</p>
+              ) : thisWeek.map((task) => <WeekRow key={task.id} task={task} today={today} />)}
+            </div>
           </section>
 
           {undated.length > 0 && (
-            <section className="sa-group" aria-labelledby="plan-undated">
-              <h2 id="plan-undated" className="sa-group-title">No due day · {undated.length}</h2>
-              <div className="sa-stack">
+            <section className="sa-week-group" aria-labelledby="plan-undated">
+              <h2 id="plan-undated" className="sa-serif">No due date · {undated.length}</h2>
+              <div className="sa-card">
                 {undated.map((task) => (
-                  <TaskCard
-                    key={task.id}
-                    task={task}
-                    today={today}
-                    userId={userId}
-                    status={errors[task.id] ? <p className="sa-form-error" role="alert">{errors[task.id]}</p> : null}
-                    actions={task.assigneeId === userId && (
-                      <button type="button" className="sa-btn is-small" disabled={busyId === task.id} onClick={() => move(task, landing)}>
-                        {busyId === task.id ? 'Saving…' : `Plan it for ${dayName(landing)}`}
-                      </button>
-                    )}
-                  />
+                  <WeekRow key={task.id} task={task} today={today} note={error(task)}>{moveButton(task, `Plan it for ${dayName(landing)}`, 'Saving…')}</WeekRow>
                 ))}
               </div>
             </section>
           )}
 
-          <section className="sa-group" aria-labelledby="plan-add">
-            <h2 id="plan-add" className="sa-group-title">Add to this week</h2>
-            {org && userId && (
-              <div className="sa-card sa-pad">
-                <QuickAdd
-                  mode="plan"
-                  organizationId={org.id}
-                  userId={userId}
-                  today={today}
-                  days={days}
-                  defaultDay={landing}
-                  keyResults={keyResults}
-                  onCreated={(task) => {
-                    setAddedIds((ids) => [...ids, task.id]);
-                    void refreshTasks();
-                  }}
-                />
-              </div>
-            )}
-          </section>
-
-          <div className="sa-page-foot">
-            <Link to="/tasks" className="sa-btn is-primary">Done planning</Link>
+          <div className="sa-week-foot">
+            <Link to="/tasks" className="sa-btn is-accent">Done planning</Link>
           </div>
         </>
       )}
-    </div>
+    </>
   );
 }
