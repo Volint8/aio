@@ -10,15 +10,22 @@ import { useMyGoals } from '../useMyGoals';
 import { reviewerName, teamLeadsOf } from '../taskDetailModel';
 import { firstNameOf } from '../format';
 import { useTaskForm } from '../taskFormContext';
+import AdminOkrs from '../lead/AdminOkrs';
 
 const PILL_COLOR: Record<string, string> = {
   todo: '#4A515C', progress: '#161B22', submitted: '#8A5A00', verified: '#1F6B4A', returned: '#B3321A', hold: '#4A515C', cancelled: '#6B717B',
 };
 
-/** My OKRs: each objective with its key results, and the person's tasks linked to each one. */
+/** OKRs: the admin's organisation objectives, or the person's own. */
 export default function Okrs() {
+  const { role } = useStaff();
+  return role === 'admin' ? <AdminOkrs /> : <MyOkrs />;
+}
+
+/** My OKRs: each objective with its key results, and the person's tasks linked to each one. */
+function MyOkrs() {
   const { user } = useAuth();
-  const { org, tasks, today } = useStaff();
+  const { org, role, tasks, today } = useStaff();
   const openForm = useTaskForm();
   const me = user?.id || '';
   const [goals, setGoals] = useState<GoalWithCycle[]>([]);
@@ -60,7 +67,8 @@ export default function Okrs() {
         <div>
           <h1 className="sa-serif sa-page-title">My OKRs{shown ? ` · ${shown}` : ''}</h1>
           <p className="sa-hint" style={{ marginTop: 4 }}>
-            {leads.length === 1 ? `Your OKRs are set by your team lead, ${leads[0].name}. Ask them if one needs changing.` : 'Your OKRs are set by your team lead. Ask them if one needs changing.'}
+            {role === 'lead' ? 'Your own OKRs are set by your admin. Set your team’s OKRs from My Team.'
+              : leads.length === 1 ? `Your OKRs are set by your team lead, ${leads[0].name}. Ask them if one needs changing.` : 'Your OKRs are set by your team lead. Ask them if one needs changing.'}
           </p>
         </div>
         {cycles.length > 1 && (
@@ -83,7 +91,7 @@ export default function Okrs() {
       ) : visible.length === 0 ? (
         <div className="sa-card" style={{ marginTop: 18, padding: 24 }}>
           <p style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>No OKRs for you yet</p>
-          <p className="sa-hint" style={{ marginTop: 4 }}>{leads.length === 1 ? `${leadFirst} hasn’t set any OKRs for you yet.` : 'Your team lead sets your OKRs. They’ll appear here once they’re set.'}</p>
+          <p className="sa-hint" style={{ marginTop: 4 }}>{role === 'lead' ? 'Your admin sets your own OKRs. They’ll appear here once they’re set.' : leads.length === 1 ? `${leadFirst} hasn’t set any OKRs for you yet.` : 'Your team lead sets your OKRs. They’ll appear here once they’re set.'}</p>
         </div>
       ) : visible.map((goal) => (
         <article key={goal.id} className="sa-card sa-okr" aria-labelledby={`okr-${goal.id}`}>

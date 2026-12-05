@@ -69,7 +69,7 @@ const ForgotPasswordPage = () => {
       await forgotPasswordComplete(email, otp, newPassword);
       setSuccess("Password reset successful! Redirecting to dashboard...");
       setTimeout(() => {
-        navigate("/dashboard");
+        navigate("/home");
       }, 1500);
     } catch (error: unknown) {
       setError(getErrorMessage(error, "Failed to reset password"));

@@ -24,7 +24,7 @@ const PaymentCallback: React.FC = () => {
           
           // Redirect to subscription page after 3 seconds
           setTimeout(() => {
-            navigate('/dashboard?section=subscription');
+            navigate('/subscription');
           }, 3000);
         } else {
           setStatus('error');
@@ -119,7 +119,7 @@ const PaymentCallback: React.FC = () => {
               Redirecting to subscription page...
             </p>
             <button
-              onClick={() => navigate('/dashboard?section=subscription')}
+              onClick={() => navigate('/subscription')}
               style={{
                 marginTop: '24px',
                 padding: '12px 32px',
@@ -172,7 +172,7 @@ const PaymentCallback: React.FC = () => {
             </p>
             <div style={{ display: 'flex', gap: '12px' }}>
               <button
-                onClick={() => navigate('/dashboard?section=subscription')}
+                onClick={() => navigate('/subscription')}
                 style={{
                   flex: 1,
                   padding: '12px',

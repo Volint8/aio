@@ -1,4 +1,3 @@
-import MemberRedirect from './staff/MemberRedirect';
 import {
   BrowserRouter as Router,
   Routes,
@@ -11,12 +10,10 @@ import { useAuth } from "./context/useAuth";
 import LoginPage from "./pages/LoginPage";
 import OTPPage from "./pages/OTPPage";
 import InviteAcceptPage from "./pages/InviteAcceptPage";
-import DashboardPage from "./pages/DashboardPage";
 import LandingPage from "./pages/LandingPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import PaymentCallback from "./pages/PaymentCallback";
 import SsoCallbackPage from "./pages/SsoCallbackPage";
-import Layout from "./components/common/Layout";
 import StaffApp from "./staff/StaffApp";
 import { staffRoutes } from "./staff/routes";
 import ServiceWorkerBridge from "./pwa/ServiceWorkerBridge";
@@ -52,25 +49,15 @@ function AppRoutes() {
     <Routes>
       <Route
         path="/login"
-        element={user ? <Navigate to="/dashboard" replace /> : <LoginPage />}
+        element={user ? <Navigate to="/home" replace /> : <LoginPage />}
       />
       <Route path="/confirm-otp" element={<OTPPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/accept-invite" element={<InviteAcceptPage />} />
       <Route path="/payment/callback" element={<PaymentCallback />} />
       <Route path="/sso/callback" element={<SsoCallbackPage />} />
-      <Route
-        path="/dashboard"
-        element={
-          <ProtectedRoute>
-            <MemberRedirect>
-              <Layout>
-                <DashboardPage />
-              </Layout>
-            </MemberRedirect>
-          </ProtectedRoute>
-        }
-      />
+      {/* The old dashboard's address, kept for bookmarks and emails. */}
+      <Route path="/dashboard" element={<Navigate to="/home" replace />} />
       <Route
         element={
           <ProtectedRoute>

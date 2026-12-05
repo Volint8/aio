@@ -9,11 +9,15 @@ import { useGoalSummaries, useQuotes } from '../useHomeData';
 import { firstNameOf } from '../format';
 import { useTaskForm } from '../taskFormContext';
 import FocusStats from '../components/FocusStats';
+import { AdminOverview, LeadStrip } from '../lead/DashboardExtras';
 
-/** Dashboard: the welcome and thought for the week, My Focus, Coming up and My OKRs. */
+/**
+ * Dashboard: the welcome and thought for the week, then My Focus, Coming up and My OKRs. A team lead also sees what's
+ * waiting for them to verify; an admin sees the organisation's overview and what needs attention instead.
+ */
 export default function Dashboard() {
   const { user } = useAuth();
-  const { org, tasks, tasksLoaded, today } = useStaff();
+  const { org, role, tasks, tasksLoaded, today } = useStaff();
   const openForm = useTaskForm();
   const me = user?.id || '';
   const own = useMemo(() => tasks.filter((t) => isMineToOwn(t, me)), [tasks, me]);
@@ -35,6 +39,10 @@ export default function Dashboard() {
         )}
       </section>
 
+      {role === 'admin' ? <AdminOverview /> : (
+      <>
+      {role === 'lead' && <LeadStrip />}
+
       <section style={{ marginTop: 26 }}>
         <div className="sa-head-row">
           <div>
@@ -43,7 +51,7 @@ export default function Dashboard() {
           </div>
           <div className="sa-head-action">
             <button type="button" className="sa-btn is-dark" onClick={() => openForm({ mode: 'create' })}>+ New Task</button>
-            <p className="sa-hint">Plan new work or log work you've already done.</p>
+            <p className="sa-hint">{role === 'lead' ? 'Plan your own work, or assign a task to someone from My Team.' : 'Plan new work or log work you’ve already done.'}</p>
           </div>
         </div>
         <FocusStats stats={stats} />
@@ -86,11 +94,13 @@ export default function Dashboard() {
             </div>
           ))}
           {goals.loaded && goals.data.length === 0 && (
-            <p className="sa-hint" style={{ marginTop: 10 }}>{goals.failed ? "Your OKRs didn't load. Refresh to try again." : 'No OKRs for you yet. Your team lead sets them.'}</p>
+            <p className="sa-hint" style={{ marginTop: 10 }}>{goals.failed ? "Your OKRs didn't load. Refresh to try again." : role === 'lead' ? 'No OKRs for you yet. Your admin sets them.' : 'No OKRs for you yet. Your team lead sets them.'}</p>
           )}
-          <p className="sa-hint" style={{ marginTop: 10 }}>Progress moves when your team lead checks in on a key result. Verified tasks are the evidence.</p>
+          <p className="sa-hint" style={{ marginTop: 10 }}>{role === 'lead' ? 'Your own OKRs are set by your admin. Progress moves as your linked tasks are verified.' : 'Progress moves as your linked tasks are verified. Verified tasks are the evidence.'}</p>
         </section>
       </div>
+      </>
+      )}
     </>
   );
 }

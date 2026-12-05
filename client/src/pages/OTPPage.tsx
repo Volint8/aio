@@ -39,7 +39,7 @@ const OTPPage = () => {
       await verifyOtp(email, otp);
       // Clear pending email
       localStorage.removeItem("pendingAuthEmail");
-      navigate("/dashboard");
+      navigate("/home");
     } catch (caught) {
       const err = caught as ApiError;
       const errorData = err.response?.data?.error;

@@ -13,6 +13,9 @@ import {
   loadTemplates, saveTemplates, smartFill, STARTERS, writeDescription, type Filled, type FormStatus, type Template,
 } from '../taskAssist';
 import type { TaskFormRequest } from '../taskFormContext';
+import { fetchOkrBoard, useLoad, type OkrBoard } from '../lead/leadApi';
+
+const NO_BOARD: OkrBoard = { cycle: null, objectives: [] };
 
 type Priority = 'High' | 'Medium' | 'Low';
 type Pending = { kind: 'file'; file: File } | { kind: 'link'; url: string };
@@ -44,9 +47,18 @@ export default function TaskForm({ request, onClose }: { request: TaskFormReques
   const ids = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const firstRef = useRef<HTMLTextAreaElement | HTMLInputElement | null>(null);
-  const { keyResults, loaded: goalsLoaded } = useMyGoals(org?.id, me, today);
-  const helpers = helpersFor(org, me);
-  const reviewer = reviewerName(org, me);
+  // A team lead or admin can assign a new task to someone they look after. It's theirs from then on.
+  const other = request.mode === 'create' && request.assignee && request.assignee.id !== me ? request.assignee : null;
+  const owner = other?.id || me;
+  const ownGoals = useMyGoals(org?.id, other ? undefined : me, today);
+  const board = useLoad(other ? fetchOkrBoard : null, org?.id, NO_BOARD, other?.id || '');
+  const theirKrs = useMemo(() => board.data.objectives.flatMap((o) => o.keyResults
+    .filter((k) => k.assignee?.id === other?.id)
+    .map((k) => ({ id: k.id, title: k.title, goal: k.objective || o.title, start: o.periodStart.slice(0, 10), end: o.periodEnd.slice(0, 10) }))), [board.data, other?.id]);
+  const keyResults = other ? theirKrs : ownGoals.keyResults;
+  const goalsLoaded = other ? board.loaded : ownGoals.loaded;
+  const helpers = helpersFor(org, owner);
+  const reviewer = reviewerName(org, owner);
 
   const initialKr = task?.krImpacts?.find((i) => i.okrKeyResult)?.okrKeyResult?.id || '';
   const initial = useMemo(() => {
@@ -255,7 +267,7 @@ export default function TaskForm({ request, onClose }: { request: TaskFormReques
       if (!org) throw new Error('No organisation');
       const created = await createTask({
         organizationId: org.id,
-        assigneeId: me,
+        assigneeId: owner,
         title: title.trim(),
         description: desc,
         dueDay: done ? null : date || null,
@@ -268,7 +280,8 @@ export default function TaskForm({ request, onClose }: { request: TaskFormReques
       const failed = await attachAll(created.id, done ? pending : []);
       await refreshTasks();
       let message: string;
-      if (done) message = `“${title.trim()}” logged and sent to ${reviewer} for verification.`;
+      if (other) message = `Task assigned to ${other.name}. They’ve been notified.`;
+      else if (done) message = `“${title.trim()}” logged and sent to ${reviewer} for verification.`;
       else message = `Task created. It’s in your tracker under ${status === 'todo' ? 'To Do' : 'In Progress'}.`;
       if (failed.length) message += ` ${failed.join(', ')} didn't attach: add it from the task.`;
       if (createMore) {
@@ -299,7 +312,8 @@ export default function TaskForm({ request, onClose }: { request: TaskFormReques
 
   const krHint = kr
     ? `Once verified, it moves “${kr.goal}”.`
-    : keyResults.length ? 'Not linked to an OKR. It still shows in the tracker.' : 'You have no OKRs yet. Your team lead sets them.';
+    : keyResults.length ? 'Not linked to an OKR. It still shows in the tracker.'
+      : other ? `${other.name.split(' ')[0]} has no OKRs yet. Set one from their page.` : 'You have no OKRs yet. Your team lead sets them.';
   const doneNote = `Logged as done${date ? ` on ${dateLabel(date)}` : ''}. It goes straight to ${reviewer} for verification${date && date < today ? ' and is marked as logged after the fact' : ''}. Evidence helps it get verified faster.`;
   const submitLabel = editing ? 'Save changes' : done ? 'Log & send for verification' : 'Create Task';
 
@@ -308,7 +322,7 @@ export default function TaskForm({ request, onClose }: { request: TaskFormReques
       <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={`${ids}-h`} className="sa-dialog">
         <header className="sa-dialog-head">
           <div>
-            <h2 id={`${ids}-h`}>{editing ? 'Edit Task' : 'Create New Task'}</h2>
+            <h2 id={`${ids}-h`}>{editing ? 'Edit Task' : other ? `Assign a task to ${other.name}` : 'Create New Task'}</h2>
             <p>Capture what the task is, when, who's involved and which OKR it moves.</p>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -380,7 +394,7 @@ export default function TaskForm({ request, onClose }: { request: TaskFormReques
             <p className="sa-eyebrow">STATUS &amp; TIMELINE</p>
             <div className="sa-flabel" id={`${ids}-st`} style={{ marginBottom: 8 }}>Status *<Sug on={sug.status} /></div>
             <div role="radiogroup" aria-labelledby={`${ids}-st`} className="sa-chip-row">
-              {([['todo', 'To do'], ['progress', 'In progress'], ['done', 'Done']] as const).map(([value, label]) => (
+              {(other ? [['todo', 'To do'], ['progress', 'In progress']] as const : [['todo', 'To do'], ['progress', 'In progress'], ['done', 'Done']] as const).map(([value, label]) => (
                 <button
                   key={value} type="button" role="radio" aria-checked={status === value} className="sa-status"
                   onClick={() => { setStatus(value); unSug('status'); setError(''); if (value === 'done' && !editing && (!date || date > today)) setDate(today); }}
@@ -416,8 +430,10 @@ export default function TaskForm({ request, onClose }: { request: TaskFormReques
             <section className="sa-fsec">
               <p className="sa-eyebrow">OWNERSHIP</p>
               <p className="sa-label">Primary assignee *</p>
-              <div className="sa-fixed">{task && task.assigneeId !== me ? (task.assignee?.name || task.assignee?.email || 'A teammate') : `Me (${user?.name || user?.email || ''})`}</div>
-              <p className="sa-hint" style={{ marginTop: 6 }}>Team members create tasks for themselves. Your team lead can also assign tasks to you.</p>
+              <div className="sa-fixed">{other ? other.name : task && task.assigneeId !== me ? (task.assignee?.name || task.assignee?.email || 'A teammate') : `Me (${user?.name || user?.email || ''})`}</div>
+              <p className="sa-hint" style={{ marginTop: 6 }}>
+                {other ? `${other.name.split(' ')[0]} is notified and owns it from here. Only they can change its status.` : 'Team members create tasks for themselves. Your team lead can also assign tasks to you.'}
+              </p>
               <label htmlFor={`${ids}-h2`} className="sa-flabel" style={{ margin: '12px 0 6px' }}>Supported by (optional)<Sug on={sug.helper} /></label>
               <select
                 id={`${ids}-h2`} className="sa-select" style={{ width: '100%', fontSize: 15 }} value={helperId}
@@ -435,7 +451,7 @@ export default function TaskForm({ request, onClose }: { request: TaskFormReques
               <p className="sa-eyebrow">OKR CONTRIBUTION</p>
               <div className="sa-flabel" id={`${ids}-kr`}>Key result it moves<Sug on={sug.kr} /></div>
               {!goalsLoaded ? (
-                <p className="sa-hint" role="status">Loading your OKRs…</p>
+                <p className="sa-hint" role="status">{other ? 'Loading their OKRs…' : 'Loading your OKRs…'}</p>
               ) : (
                 <div role="radiogroup" aria-labelledby={`${ids}-kr`}>
                   {keyResults.map((k) => (

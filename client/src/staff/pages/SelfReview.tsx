@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useState } from 'react';
+import { Navigate } from 'react-router-dom';
 import { useAuth } from '../../context/useAuth';
 import { useStaff } from '../staffContext';
 import { stateOf, type ServerTask } from '../taskModel';
@@ -17,8 +18,14 @@ const clock = () => {
 };
 const changed = () => window.dispatchEvent(new Event(REVIEW_CHANGED));
 
-/** Self-review: every objective on one page, a rating and the person's own words for each, then send. */
+/** Admins have no self-review of their own: they sign off everyone else's appraisals. */
 export default function SelfReview() {
+  const { role } = useStaff();
+  return role === 'admin' ? <Navigate to="/appraisals" replace /> : <MySelfReview />;
+}
+
+/** Self-review: every objective on one page, a rating and the person's own words for each, then send. */
+function MySelfReview() {
   const { user } = useAuth();
   const { org, tasks, toast } = useStaff();
   const { goals, info, state, retry, save, submit } = useSelfReview(org?.id);

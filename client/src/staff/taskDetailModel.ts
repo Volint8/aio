@@ -51,6 +51,9 @@ export function helpersFor(org: StaffOrg | null | undefined, userId: string | nu
 
 /** Who verifies the person's work, for sentences: "Chinedu Eze", "your team lead" (several), or "your admin" (none). */
 export function reviewerName(org: StaffOrg | null | undefined, assigneeId: string | null | undefined) {
+  // A team lead's own work is verified by the admin, like the work of anyone without a lead.
+  const role = membersOf(org).find((m) => m.userId === assigneeId)?.role;
+  if (role && role !== 'MEMBER') return 'your admin';
   const leads = teamLeadsOf(org, assigneeId);
   if (leads.length === 1) return leads[0].name;
   return leads.length > 1 ? 'your team lead' : 'your admin';

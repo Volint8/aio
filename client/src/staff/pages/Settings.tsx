@@ -7,6 +7,7 @@ import { usePush } from '../../pwa/push';
 import { useInstall } from '../../pwa/install';
 import { errorText } from '../taskApi';
 import { teamNamesOf } from '../taskDetailModel';
+import AdminSettings from '../lead/AdminSettings';
 
 const browserZone = () => {
   try {
@@ -23,10 +24,10 @@ const allZones = (): string[] => {
   }
 };
 
-/** Account Settings: profile (from Volint Suite), password, and notifications for this person. */
+/** Account Settings: profile (from Volint Suite), password, and notifications. An admin also manages the organisation here. */
 export default function Settings() {
   const { user, logout } = useAuth();
-  const { org } = useStaff();
+  const { org, role } = useStaff();
   const navigate = useNavigate();
   const { hash } = useLocation();
   const me = user?.id || '';
@@ -46,9 +47,14 @@ export default function Settings() {
 
   return (
     <>
-      <h1 className="sa-serif sa-page-title">Account Settings</h1>
-      <p className="sa-hint" style={{ marginTop: 4, fontSize: 13 }}>Your profile, role and team come from Volint Suite. Changes made there show up here automatically.</p>
-      <div className="sa-settings-cols">
+      <h1 className="sa-serif sa-page-title">{role === 'admin' ? 'Settings' : 'Account Settings'}</h1>
+      <p className="sa-hint" style={{ marginTop: 4, fontSize: 13 }}>
+        {role === 'admin'
+          ? 'Organisation details, the quotes your people see, clients and help. Your own account is further down.'
+          : 'Your profile, role and team come from Volint Suite. Changes made there show up here automatically.'}
+      </p>
+      {role === 'admin' && <AdminSettings />}
+      <div className="sa-settings-cols" style={role === 'admin' ? { marginTop: 18 } : undefined}>
         <section className="sa-card sa-pad" aria-labelledby="profile-h">
           <div className="sa-head-row" style={{ alignItems: 'center', marginBottom: 14 }}>
             <h2 id="profile-h" className="sa-serif" style={{ fontSize: 19 }}>Profile</h2>
@@ -57,7 +63,7 @@ export default function Settings() {
           <dl className="sa-profile">
             <div><dt>NAME</dt><dd>{user?.name || user?.email}</dd></div>
             <div><dt>JOB TITLE</dt><dd>{jobTitle || 'Not set'}</dd></div>
-            <div><dt>APRAIZAL ROLE</dt><dd>Team member</dd></div>
+            <div><dt>APRAIZAL ROLE</dt><dd>{role === 'admin' ? 'Admin' : role === 'lead' ? 'Team lead' : 'Team member'}</dd></div>
             <div><dt>TEAM</dt><dd>{teams.length ? teams.join(', ') : 'No team yet'}</dd></div>
           </dl>
           <p className="sa-hint" style={{ marginTop: 10 }}>These can't be edited here. Your admin manages them in Apraizal or Volint Suite.</p>

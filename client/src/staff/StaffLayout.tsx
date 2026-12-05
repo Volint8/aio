@@ -11,6 +11,7 @@ import { shortDate, teamLeadsOf, teamNamesOf } from './taskDetailModel';
 import { TaskFormContext, type TaskFormRequest } from './taskFormContext';
 import { useReviewStatus } from './reviewApi';
 import TaskForm from './components/TaskForm';
+import { lookedAfter, peopleOf, verifyQueue } from './lead/leadModel';
 
 const SYSTEM_TYPES = new Set(['WEEKLY_PLAN', 'WEEKLY_WRAP_UP']);
 const fromLabel = (n: { type: string; sender?: { name: string | null; email: string } | null }) =>
@@ -22,8 +23,14 @@ const BellIcon = () => (
   </svg>
 );
 
+const NOTIF_HINT = {
+  member: 'You’re notified when work is verified or returned, when you get a new task or OKR, and when a review opens.',
+  lead: 'You’re notified when your team submits work, adds tasks to OKRs, or sends a self-review.',
+  admin: 'You’re notified when team leads submit work, when self-reviews come in and when the cycle changes.',
+};
+
 function Notifications() {
-  const { notifications, setNotifications } = useStaff();
+  const { notifications, setNotifications, role } = useStaff();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -76,7 +83,7 @@ function Notifications() {
             ))}
           </div>
           <div className="sa-notifs-foot">
-            <p className="sa-hint">You’re notified when work is verified or returned, when you get a new task or OKR, and when a review opens.</p>
+            <p className="sa-hint">{NOTIF_HINT[role]}</p>
             <button type="button" className="sa-link is-underline" style={{ marginTop: 6 }} onClick={() => { setOpen(false); navigate('/settings#notif-settings'); }}>
               Notification settings
             </button>
@@ -152,24 +159,46 @@ function useOnline() {
 export default function StaffLayout({ children }: { children: ReactNode }) {
   const online = useOnline();
   const { user, logout } = useAuth();
-  const { org, tasks } = useStaff();
+  const { org, role, tasks, allTasks } = useStaff();
   const location = useLocation();
   const navigate = useNavigate();
   const me = user?.id || '';
   const [form, setForm] = useState<TaskFormRequest | null>(null);
-  const review = useReviewStatus(org?.id);
+  const review = useReviewStatus(role === 'admin' ? undefined : org?.id);
   const openCount = useMemo(() => tasks.filter((t) => t.assigneeId === me && isOpen(stateOf(t))).length, [tasks, me]);
+  const people = useMemo(() => peopleOf(org), [org]);
+  const queueCount = useMemo(() => (role === 'member' ? 0 : verifyQueue(allTasks, people, me, role).length), [allTasks, people, me, role]);
   const displayName = user?.name || user?.email || '';
   const team = teamNamesOf(org, me)[0];
   const leads = teamLeadsOf(org, me).map((l) => l.name);
+  const badge = (n: number) => (n > 0 ? String(n) : '');
 
-  const nav = [
-    { to: '/home', label: 'Dashboard', badge: '' },
-    { to: '/goals', label: 'OKRs', badge: '' },
-    { to: '/tasks', label: 'Trackers', badge: String(openCount) },
-    { to: '/review', label: 'Self-review', badge: review === 'open' ? 'Open' : '' },
-    { to: '/settings', label: 'Settings', badge: '' },
-  ];
+  const nav = role === 'admin'
+    ? [
+      { to: '/home', label: 'Dashboard', badge: '' },
+      { to: '/team', label: 'Team leads', badge: badge(queueCount) },
+      { to: '/teams', label: 'Teams', badge: '' },
+      { to: '/people', label: 'People', badge: '' },
+      { to: '/goals', label: 'OKRs', badge: '' },
+      { to: '/tasks', label: 'Trackers', badge: '' },
+      { to: '/appraisals', label: 'Appraisals', badge: '' },
+      { to: '/subscription', label: 'Subscription', badge: '' },
+      { to: '/settings', label: 'Settings', badge: '' },
+    ]
+    : [
+      { to: '/home', label: 'Dashboard', badge: '' },
+      ...(role === 'lead' ? [{ to: '/team', label: 'My Team', badge: badge(queueCount) }] : []),
+      { to: '/goals', label: 'OKRs', badge: '' },
+      { to: '/tasks', label: 'Trackers', badge: badge(openCount) },
+      { to: '/review', label: 'Self-review', badge: review === 'open' && role === 'member' ? 'Open' : '' },
+      { to: '/settings', label: 'Settings', badge: '' },
+    ];
+  const teamsCount = new Set(people.flatMap((p) => p.teamIds)).size;
+  const sideInfo = role === 'admin'
+    ? ['Organisation admin', `${teamsCount} ${teamsCount === 1 ? 'team' : 'teams'} · ${people.length} people`, 'Add people from People']
+    : role === 'lead'
+      ? [`Team lead${team ? ` · ${team}` : ''}`, `${lookedAfter(people, me, 'lead').length} people in your team`, 'Role set by your admin']
+      : [`Team member${team ? ` · ${team}` : ''}`, leads.length ? `Team lead: ${leads.join(', ')}` : 'No team lead yet', 'Role set by your admin'];
   const isCurrent = (to: string) => location.pathname === to || location.pathname.startsWith(`${to}/`);
 
   const signOut = () => {
@@ -196,11 +225,7 @@ export default function StaffLayout({ children }: { children: ReactNode }) {
             ))}
           </nav>
           <div className="sa-side-foot">
-            <p>
-              Team member{team ? ` · ${team}` : ''}<br />
-              {leads.length ? `Team lead: ${leads.join(', ')}` : 'No team lead yet'}<br />
-              Role set by your admin
-            </p>
+            <p>{sideInfo[0]}<br />{sideInfo[1]}<br />{sideInfo[2]}</p>
             <button type="button" className="sa-signout" onClick={signOut}>Sign out</button>
           </div>
         </aside>

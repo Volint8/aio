@@ -29,7 +29,7 @@ export default function SsoCallbackPage() {
 
       try {
         await completeSsoLogin(token);
-        navigate("/dashboard", { replace: true });
+        navigate("/home", { replace: true });
       } catch (caught) {
         const exchangeError = caught as ApiError;
         if (!isMounted) {

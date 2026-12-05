@@ -1,8 +1,7 @@
-import { Navigate, Outlet } from 'react-router-dom';
+import { Outlet } from 'react-router-dom';
 import StaffProvider from './StaffProvider';
 import StaffLayout from './StaffLayout';
 import { useStaff } from './staffContext';
-import { isStaffRole, staffAppEnabled } from './config';
 import './staff.css';
 
 function StaffGate() {
@@ -26,9 +25,6 @@ function StaffGate() {
       </div>
     );
   }
-  // Admins and team leads keep the full dashboard until their own screens are designed.
-  if (!isStaffRole(org.userRole) || !staffAppEnabled()) return <Navigate to="/dashboard" replace />;
-
   return (
     <StaffLayout>
       <Outlet />
@@ -36,7 +32,7 @@ function StaffGate() {
   );
 }
 
-/** The staff app (Concept A): Home, Tasks, Goals, Review and Settings for team members. */
+/** The Classic app for team members, team leads and admins. Each sees the screens for their role. */
 export default function StaffApp() {
   return (
     <div className="sa">

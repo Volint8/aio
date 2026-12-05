@@ -14,6 +14,10 @@ import { addComment, addEvidenceLink, errorText, fetchActivity, fetchTask, uploa
 import { dateLabel } from '../week';
 import { dueDayOf } from '../taskModel';
 import { useTaskAction } from '../useTaskAction';
+import AlertModal from '../lead/AlertModal';
+import { ALERT_PRESETS, type AlertRequest } from '../lead/leadText';
+import VerifyComposer, { type ComposeKind } from '../lead/VerifyComposer';
+import { canVerify, peopleOf } from '../lead/leadModel';
 
 const STEPS = ['To do', 'In progress', 'In review', 'Verified'];
 const stepOf = (state: TaskState) => (state === 'todo' ? 0 : state === 'submitted' ? 2 : state === 'verified' ? 3 : 1);
@@ -21,7 +25,10 @@ const BACK: Record<string, [string, string]> = {
   dash: ['/home', 'Back to Dashboard'],
   okrs: ['/goals', 'Back to OKRs'],
   track: ['/tasks', 'Back to Task Tracker'],
+  team: ['/team', 'Back to My Team'],
+  appraisals: ['/appraisals', 'Back to Appraisals'],
 };
+type From = { from?: string; personId?: string; teamId?: string; teamName?: string } | null;
 
 type LoadState = 'loading' | 'ready' | 'missing' | 'error';
 
@@ -29,13 +36,20 @@ type LoadState = 'loading' | 'ready' | 'missing' | 'error';
 export default function TaskPage() {
   const { taskId = '' } = useParams();
   const { user } = useAuth();
-  const { org, tasks, today, toast } = useStaff();
+  const { org, role, allTasks, today, toast } = useStaff();
   const navigate = useNavigate();
   const location = useLocation();
   const me = user?.id || '';
-  const from = (location.state as { from?: string } | null)?.from || 'track';
-  const [backTo, backLabel] = BACK[from] || BACK.track;
-  const listed = tasks.find((t) => t.id === taskId);
+  const nav = (location.state as From) || null;
+  const from = nav?.from || 'track';
+  const people = peopleOf(org);
+  let [backTo, backLabel] = BACK[from] || BACK.track;
+  if (from === 'team' && role === 'admin') backLabel = 'Back to Team leads';
+  if (from === 'person' && nav?.personId) [backTo, backLabel] = [`/team/${nav.personId}`, `Back to ${people.find((p) => p.id === nav.personId)?.name || 'their page'}`];
+  if (from === 'teamDetail' && nav?.teamId) [backTo, backLabel] = [`/teams/${nav.teamId}`, `Back to ${nav.teamName || 'team'}`];
+  const listed = allTasks.find((t) => t.id === taskId);
+  const [compose, setCompose] = useState<ComposeKind | null>(null);
+  const [alert, setAlert] = useState<AlertRequest | null>(null);
 
   const [detail, setDetail] = useState<ServerTask | null>(null);
   const [activity, setActivity] = useState<ActivityEntry[]>([]);
@@ -109,6 +123,9 @@ export default function TaskPage() {
   const reviewer = reviewerName(org, task.assigneeId);
   const decider = nameOf(org, task.approvedById) || reviewer;
   const actions = pageActions(task, me, reviewer);
+  const verifiable = canVerify(task, people, me, role);
+  const ownerFirst = (task.assignee?.name || nameOf(org, task.assigneeId) || 'They').split(' ')[0];
+  const canAlert = role !== 'member' && !mine && Boolean(task.assigneeId);
   const canAddEvidence = involved && state !== 'verified' && state !== 'cancelled';
   const attachments = (task.attachments || []) as Attachment[];
   const comments = (task.comments || []) as TaskComment[];
@@ -199,6 +216,38 @@ export default function TaskPage() {
         </section>
 
         <aside className="sa-task-side">
+          {(verifiable || canAlert) && (
+            <section className="sa-card sa-actions-card" aria-label="Lead actions">
+              {verifiable && (compose ? (
+                <VerifyComposer task={task} ownerFirst={ownerFirst} kind={compose} rows={3} onCancel={() => setCompose(null)} onDone={async () => { setCompose(null); await load(); }} />
+              ) : (
+                <>
+                  <div className="sa-action">
+                    <button type="button" className="sa-btn is-block is-ok" onClick={() => setCompose('verify')}>Verify</button>
+                    <p className="sa-hint">It counts towards {ownerFirst}’s OKRs and appraisal once verified.</p>
+                  </div>
+                  <div className="sa-action">
+                    <button type="button" className="sa-btn is-block is-danger-outline" onClick={() => setCompose('return')}>Return with comment</button>
+                    <p className="sa-hint">Say what needs changing. It goes back to In Progress for {ownerFirst}.</p>
+                  </div>
+                </>
+              ))}
+              {canAlert && !compose && (
+                <div className="sa-action">
+                  <button
+                    type="button" className="sa-btn is-block"
+                    onClick={() => setAlert({
+                      toName: owner || ownerFirst, targets: [{ type: 'INDIVIDUAL', id: task.assigneeId as string }], link: `/tasks/${task.id}`,
+                      text: isOverdue(task, today) ? ALERT_PRESETS[0].text : undefined,
+                    })}
+                  >
+                    Send alert
+                  </button>
+                  <p className="sa-hint">A short nudge to {ownerFirst} about this task.</p>
+                </div>
+              )}
+            </section>
+          )}
           {actions.length > 0 && (
             <section className="sa-card sa-actions-card" aria-label="Actions">
               {actions.map((a) => (
@@ -232,6 +281,7 @@ export default function TaskPage() {
           </dl>
         </aside>
       </div>
+      {alert && <AlertModal request={alert} onClose={() => setAlert(null)} />}
     </>
   );
 }

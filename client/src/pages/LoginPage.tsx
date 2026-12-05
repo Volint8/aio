@@ -37,7 +37,7 @@ const LoginPage = () => {
 
   const handleLogin = async () => {
     await login(email, password);
-    navigate("/dashboard");
+    navigate("/home");
   };
 
   const handleAdminSignupStepOne = async () => {

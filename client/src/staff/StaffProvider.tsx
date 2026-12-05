@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import api from '../services/api';
 import { connectSocket } from '../services/socket';
-import { StaffContext, type StaffNotification, type StaffOrg, type StaffStatus } from './staffContext';
+import { roleOf, StaffContext, type StaffNotification, type StaffOrg, type StaffStatus } from './staffContext';
 import { dayKey, isMine, type ServerTask } from './taskModel';
 import { useAuth } from '../context/useAuth';
 
@@ -16,7 +16,7 @@ export default function StaffProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<StaffStatus>('loading');
   const [error, setError] = useState('');
   const [org, setOrg] = useState<StaffOrg | null>(null);
-  const [tasks, setTasks] = useState<ServerTask[]>([]);
+  const [allTasks, setAllTasks] = useState<ServerTask[]>([]);
   const [tasksLoaded, setTasksLoaded] = useState(false);
   const [notifications, setNotifications] = useState<StaffNotification[]>([]);
   const [attempt, setAttempt] = useState(0);
@@ -81,14 +81,24 @@ export default function StaffProvider({ children }: { children: ReactNode }) {
     if (!orgId) return;
     try {
       const res = await api.get('/tasks', { params: { organizationId: orgId } });
-      const list: ServerTask[] = Array.isArray(res.data) ? res.data : [];
-      setTasks(list.filter((task) => isMine(task, userId)));
+      setAllTasks(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
       console.error('Failed to load tasks', err);
     } finally {
       setTasksLoaded(true);
     }
-  }, [orgId, userId]);
+  }, [orgId]);
+
+  /** Fetches the organisation again without the loading screen, after a change to its teams, people or cycle. */
+  const refreshOrg = useCallback(async () => {
+    if (!orgId) return;
+    try {
+      const res = await api.get(`/orgs/${orgId}`);
+      setOrg(res.data);
+    } catch (err) {
+      console.error('Failed to refresh the organisation', err);
+    }
+  }, [orgId]);
 
   const refreshNotifications = useCallback(async () => {
     if (!orgId) return;
@@ -120,7 +130,7 @@ export default function StaffProvider({ children }: { children: ReactNode }) {
     };
   }, [orgId, refreshTasks, refreshNotifications]);
 
-  // Task events are broadcast to the whole organisation, so they only tell us to ask again for this person's own tasks.
+  // Task events are broadcast to the whole organisation, so they only tell us to ask again.
   useEffect(() => {
     if (!orgId) return;
     const socket = connectSocket(orgId);
@@ -153,13 +163,16 @@ export default function StaffProvider({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => () => window.clearTimeout(toastTimer.current), []);
 
+  const tasks = useMemo(() => allTasks.filter((task) => isMine(task, userId)), [allTasks, userId]);
+  const role = roleOf(org?.userRole);
+
   const value = useMemo(
     () => ({
-      status, error, org, tasks, tasksLoaded, notifications, today,
+      status, error, org, role, tasks, allTasks, tasksLoaded, notifications, today,
       reload: () => setAttempt((n) => n + 1),
-      refreshTasks, refreshNotifications, setNotifications, toast,
+      refreshTasks, refreshNotifications, refreshOrg, setNotifications, toast,
     }),
-    [status, error, org, tasks, tasksLoaded, notifications, today, refreshTasks, refreshNotifications, toast],
+    [status, error, org, role, tasks, allTasks, tasksLoaded, notifications, today, refreshTasks, refreshNotifications, refreshOrg, toast],
   );
 
   return (
