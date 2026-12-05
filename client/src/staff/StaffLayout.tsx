@@ -98,7 +98,23 @@ const NAV = [
   { to: '/review', label: 'Review', Icon: ReviewIcon },
 ] as const;
 
+function useOnline() {
+  const [online, setOnline] = useState(() => navigator.onLine);
+  useEffect(() => {
+    const on = () => setOnline(true);
+    const off = () => setOnline(false);
+    window.addEventListener('online', on);
+    window.addEventListener('offline', off);
+    return () => {
+      window.removeEventListener('online', on);
+      window.removeEventListener('offline', off);
+    };
+  }, []);
+  return online;
+}
+
 export default function StaffLayout({ children }: { children: ReactNode }) {
+  const online = useOnline();
   const { user } = useAuth();
   const { org, tasks } = useStaff();
   const location = useLocation();
@@ -143,6 +159,9 @@ export default function StaffLayout({ children }: { children: ReactNode }) {
             <Link to="/settings" className="sa-avatar is-dark" aria-label="Profile and settings">{initials}</Link>
           </div>
         </header>
+        {!online && (
+          <p className="sa-offline" role="status">You're offline. You can look around, but changes won't save until you're back online.</p>
+        )}
         <main className="sa-content" id="main">{children}</main>
       </div>
 

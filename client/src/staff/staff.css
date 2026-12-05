@@ -129,6 +129,11 @@
   .sa-fab:active { transform: scale(0.96); }
 }
 
+.sa-offline {
+  margin: 0; padding: 10px 16px; text-align: center; font-size: 13px; font-weight: 600;
+  background: var(--sa-amber-bg); color: var(--sa-amber); border-bottom: 1px solid var(--sa-amber-line);
+}
+
 /* ---------- Notifications ---------- */
 
 .sa-bell-wrap { position: relative; }

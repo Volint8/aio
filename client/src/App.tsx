@@ -18,6 +18,7 @@ import SsoCallbackPage from "./pages/SsoCallbackPage";
 import Layout from "./components/common/Layout";
 import StaffApp from "./staff/StaffApp";
 import { staffRoutes } from "./staff/routes";
+import ServiceWorkerBridge from "./pwa/ServiceWorkerBridge";
 
 const ProtectedRoute = ({ children }: { children: ReactElement }) => {
   const { user, loading } = useAuth();
@@ -89,6 +90,7 @@ function App() {
     <Sentry.ErrorBoundary fallback={<div style={{ padding: '2rem', textAlign: 'center' }}>Something went wrong. An unexpected error occurred.</div>}>
       <AuthProvider>
         <Router>
+          <ServiceWorkerBridge />
           <AppRoutes />
         </Router>
       </AuthProvider>
