@@ -122,7 +122,7 @@ export function activityLine(
       const old = meta(entry, 'oldStatus');
       if (next === 'IN_PROGRESS') {
         if (old === 'ON_HOLD') return { text: `${who} resumed this task` };
-        if (old === 'IN_REVIEW' || old === 'COMPLETED' || old === 'DONE') return { text: `${who} withdrew this from review` };
+        if (old === 'IN_REVIEW' || old === 'COMPLETED' || old === 'DONE') return { text: `${who} withdrew the submission` };
         return { text: `${who} started this task` };
       }
       if (next && STATUS_WORDS[next]) return { text: `${who} ${STATUS_WORDS[next]}` };
@@ -131,7 +131,7 @@ export function activityLine(
     case 'TASK_UPDATED': {
       const approval = meta(entry, 'newApprovalStatus');
       const notes = meta(entry, 'approvalNotes');
-      if (approval === 'APPROVED') return { text: `${who} verified this`, quote: notes || undefined };
+      if (approval === 'APPROVED') return { text: `${who} verified this task`, quote: notes || undefined };
       if (approval === 'REJECTED') return { text: `${who} returned this`, quote: notes || undefined };
       if ('newDueDate' in (entry.metadata || {})) {
         const due = meta(entry, 'newDueDate');
@@ -160,7 +160,7 @@ export function activityLine(
       return { text: `${who} submitted this for review` };
     case 'SUBMISSION_REVIEWED': {
       const status = meta(entry, 'status');
-      if (status === 'APPROVED') return { text: `${who} verified this` };
+      if (status === 'APPROVED') return { text: `${who} verified this task` };
       if (status === 'REJECTED') return { text: `${who} returned this` };
       return { text: `${who} reviewed this` };
     }

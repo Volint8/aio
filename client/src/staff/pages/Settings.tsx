@@ -6,7 +6,7 @@ import { useStaff } from '../staffContext';
 import { usePush } from '../../pwa/push';
 import { useInstall } from '../../pwa/install';
 import { errorText } from '../taskApi';
-import { teamNamesOf } from '../taskDetailModel';
+import { teamLeadsOf, teamNamesOf } from '../taskDetailModel';
 import AdminSettings from '../lead/AdminSettings';
 
 /** Where people manage their profile. Set VITE_VOLINT_SUITE_URL to show the "Open Volint Suite" button. */
@@ -37,6 +37,7 @@ export default function Settings() {
   const member = org?.members?.find((m) => m.userId === me);
   const jobTitle = user?.jobTitle || member?.user?.jobTitle || '';
   const teams = teamNamesOf(org, me);
+  const leadNames = teamLeadsOf(org, me).filter((l) => l.id !== me).map((l) => l.name);
 
   // Arriving from the bell's "Notification settings": scroll to that section.
   useEffect(() => {
@@ -67,7 +68,7 @@ export default function Settings() {
             <div><dt>NAME</dt><dd>{user?.name || user?.email}</dd></div>
             <div><dt>JOB TITLE</dt><dd>{jobTitle || 'Not set'}</dd></div>
             <div><dt>APRAIZAL ROLE</dt><dd>{role === 'admin' ? 'Admin' : role === 'lead' ? 'Team lead' : 'Team member'}</dd></div>
-            <div><dt>TEAM</dt><dd>{teams.length ? teams.join(', ') : 'No team yet'}</dd></div>
+            <div><dt>TEAM</dt><dd>{teams.length ? `${teams.join(', ')}${role === 'lead' ? ' · you lead this team' : leadNames.length ? ` · team lead ${leadNames.join(', ')}` : ''}` : 'No team'}</dd></div>
           </dl>
           <p className="sa-hint" style={{ marginTop: 10 }}>These can't be edited here. Your admin manages them in Apraizal or Volint Suite.</p>
           {SUITE_URL && (

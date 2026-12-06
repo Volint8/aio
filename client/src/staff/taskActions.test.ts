@@ -107,7 +107,7 @@ describe('activity', () => {
     expect(activityLine(entry({}), ctx)?.text).toBe('You created this task');
     expect(activityLine(entry({ user: { id: 'lead', name: 'Chinedu Eze', email: '' } }), ctx)?.text).toBe('Chinedu created and assigned this task');
     expect(activityLine(entry({ action: 'STATUS_CHANGED', metadata: { oldStatus: 'CREATED', newStatus: 'IN_PROGRESS' } }), ctx)?.text).toBe('You started this task');
-    expect(activityLine(entry({ action: 'STATUS_CHANGED', metadata: { oldStatus: 'IN_REVIEW', newStatus: 'IN_PROGRESS' } }), ctx)?.text).toBe('You withdrew this from review');
+    expect(activityLine(entry({ action: 'STATUS_CHANGED', metadata: { oldStatus: 'IN_REVIEW', newStatus: 'IN_PROGRESS' } }), ctx)?.text).toBe('You withdrew the submission');
     expect(activityLine(entry({ action: 'STATUS_CHANGED', metadata: { oldStatus: 'IN_PROGRESS', newStatus: 'ON_HOLD' } }), ctx)?.text).toBe('You put this on hold');
     expect(activityLine(entry({ action: 'TASK_UPDATED', metadata: { newDueDate: '2026-12-09T00:00:00.000Z' } }), ctx)?.text).toBe('You moved the due day to Wed 9 Dec');
     expect(activityLine(entry({ action: 'TASK_UPDATED', metadata: { newApprovalStatus: 'REJECTED', approvalNotes: 'Add totals' } }), ctx)).toEqual({ text: 'You returned this', quote: 'Add totals' });

@@ -29,8 +29,7 @@ export default function AdminOkrs() {
   };
 
   const save = async () => {
-    if (!dates.start || !dates.end) return setCycleError('Choose a start and an end date.');
-    if (dates.end <= dates.start) return setCycleError('The cycle has to end after it starts.');
+    if (!dates.start || !dates.end || dates.end <= dates.start) return setCycleError('The cycle needs a start date before its end date.');
     if (dates.review && (dates.review < dates.start)) return setCycleError('Self-reviews can’t be due before the cycle starts.');
     if (!org || saving) return;
     setSaving(true);
@@ -157,7 +156,7 @@ function ObjectiveModal({ start, end, onClose, onSaved }: { start: string; end: 
   const [busy, setBusy] = useState(false);
 
   const save = async () => {
-    if (!title.trim()) return setError('Add the objective.');
+    if (!title.trim()) return setError('Write the objective first.');
     if (!org || busy) return;
     setBusy(true);
     setError('');

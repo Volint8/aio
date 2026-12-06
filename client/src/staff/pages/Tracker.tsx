@@ -61,7 +61,7 @@ export default function Tracker() {
     const people = peopleOf(org).filter((p) => p.id !== me && p.role !== 'ADMIN');
     const teamless = people.filter((p) => !p.teamIds.length);
     return [
-      { toName: 'Everyone', targets: [...summaries.map((t) => ({ type: 'TEAM' as const, id: t.id })), ...teamless.map((p) => ({ type: 'INDIVIDUAL' as const, id: p.id }))] },
+      { toName: `Everyone in ${org?.name || 'your organisation'}`, targets: [...summaries.map((t) => ({ type: 'TEAM' as const, id: t.id })), ...teamless.map((p) => ({ type: 'INDIVIDUAL' as const, id: p.id }))] },
       ...summaries.map((t) => ({ toName: `The ${t.name} team`, targets: [{ type: 'TEAM' as const, id: t.id }] })),
       ...people.sort((a, b) => a.name.localeCompare(b.name)).map((p) => ({ toName: p.name, targets: [{ type: 'INDIVIDUAL' as const, id: p.id }] })),
     ];

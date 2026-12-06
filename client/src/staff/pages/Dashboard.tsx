@@ -34,7 +34,7 @@ export default function Dashboard() {
         {quote && (
           <blockquote>
             <p>“{quote.text}”</p>
-            <footer>{quote.author ? `${quote.author} · ` : ''}Thought for the week, shared by {org?.name}</footer>
+            <footer>{quote.author ? `— ${quote.author}` : `Thought for the week, shared by ${org?.name || 'your organisation'}`}</footer>
           </blockquote>
         )}
       </section>

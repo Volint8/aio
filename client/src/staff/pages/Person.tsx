@@ -71,7 +71,7 @@ export default function Person() {
     if (!org || reminded) return;
     try {
       await sendAlert(org.id, { type: 'INDIVIDUAL', id: person.id }, cycle.reviewDueText
-        ? `Friendly reminder that your self-review is due ${cycle.reviewDueText}.`
+        ? `Your self-review is due ${cycle.reviewDueText}.`
         : ALERT_PRESETS[2].text, '/review');
       setReminded(true);
       toast(`Reminder sent to ${person.first}.`);
@@ -139,7 +139,7 @@ export default function Person() {
               <p style={{ fontSize: 15, fontWeight: 700 }}>{k.objective}</p>
               <p style={{ fontSize: 14, color: 'var(--text-2)', marginTop: 2 }}>KR: {k.title}</p>
               <p className="sa-hint" style={{ marginTop: 2 }}>
-                {k.baseline ? `Started at: ${k.baseline} · ` : ''}{k.taskCount} linked {k.taskCount === 1 ? 'task' : 'tasks'}, {k.verifiedCount} verified
+                {k.baseline || 'Starting point not set'} · {k.taskCount} linked {k.taskCount === 1 ? 'task' : 'tasks'}, {k.verifiedCount} verified
               </p>
             </div>
             {canManage ? (
