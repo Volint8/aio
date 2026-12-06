@@ -9,10 +9,11 @@ export const mapRoleToOrgRole = (role: string): OrgRole => {
 };
 
 /**
- * The role to keep after the Suite syncs someone. The Suite only knows admin and member, and it syncs on every change
- * to a person, so "member" keeps a team lead an admin chose in Apraizal. Admin, and team_lead when it is sent, still apply.
+ * The role to keep after the Suite syncs someone. When the role was chosen in the Suite it replaces ours. Otherwise the
+ * Suite is only saying "not an admin", so "member" keeps a team lead an admin chose in Apraizal.
  */
-export const syncedOrgRole = (current: string | null | undefined, incoming: string): OrgRole => {
+export const syncedOrgRole = (current: string | null | undefined, incoming: string, chosenInSuite = false): OrgRole => {
   const next = mapRoleToOrgRole(incoming);
+  if (chosenInSuite) return next;
   return next === 'MEMBER' && current === 'TEAM_LEAD' ? 'TEAM_LEAD' : next;
 };

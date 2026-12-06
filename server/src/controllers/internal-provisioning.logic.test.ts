@@ -23,3 +23,8 @@ test('syncedOrgRole: team_lead and admin from the Suite always apply', () => {
   assert.equal(syncedOrgRole('MEMBER', 'team_lead'), 'TEAM_LEAD');
   assert.equal(syncedOrgRole('TEAM_LEAD', 'admin'), 'ADMIN');
 });
+
+test('syncedOrgRole: a role chosen in the Suite replaces ours, so a lead can be set back to member', () => {
+  assert.equal(syncedOrgRole('TEAM_LEAD', 'member', true), 'MEMBER');
+  assert.equal(syncedOrgRole('MEMBER', 'team_lead', true), 'TEAM_LEAD');
+});

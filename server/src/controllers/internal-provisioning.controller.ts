@@ -371,7 +371,7 @@ export const syncProvisioningUser = async (req: Request, res: Response) => {
                     },
                 },
                 update: {
-                    role: syncedOrgRole(existing?.role, role),
+                    role: syncedOrgRole(existing?.role, role, req.body.roleChosenInSuite === true),
                 },
                 create: {
                     userId: toolUserId,
