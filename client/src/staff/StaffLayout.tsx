@@ -201,6 +201,17 @@ export default function StaffLayout({ children }: { children: ReactNode }) {
       : [`Team member${team ? ` · ${team}` : ''}`, leads.length ? `Team lead: ${leads.join(', ')}` : 'No team lead yet', 'Role set by your admin'];
   const isCurrent = (to: string) => location.pathname === to || location.pathname.startsWith(`${to}/`);
 
+  // The phone menu is open for the page it was opened on, so moving to another page closes it.
+  const [menuOn, setMenuOn] = useState<string | null>(null);
+  const menuOpen = menuOn === location.pathname;
+  const closeMenu = () => setMenuOn(null);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenuOn(null); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [menuOpen]);
+
   const signOut = () => {
     logout();
     navigate('/login', { replace: true });
@@ -211,14 +222,18 @@ export default function StaffLayout({ children }: { children: ReactNode }) {
   return (
     <TaskFormContext.Provider value={openForm}>
       <div className="sa-shell">
-        <aside className="sa-side">
-          <Link to="/home" className="sa-brand" aria-label="Apraizal dashboard">
-            <span className="sa-brand-name">Apraizal<span>.</span></span>
-            <span className="sa-brand-tag">REC</span>
-          </Link>
+        {menuOpen && <button type="button" className="sa-scrim" aria-label="Close menu" tabIndex={-1} onClick={closeMenu} />}
+        <aside id="sa-side" className={`sa-side${menuOpen ? ' is-open' : ''}`}>
+          <div className="sa-brand">
+            <Link to="/home" className="sa-brand-link" aria-label="Apraizal dashboard">
+              <img src="/images/image-logo.png" alt="" className="sa-brand-logo" width={32} height={32} />
+              <span className="sa-brand-name">Apraizal</span>
+            </Link>
+            <button type="button" className="sa-side-close" aria-label="Close menu" onClick={closeMenu}>×</button>
+          </div>
           <nav aria-label="Main" className="sa-nav">
             {nav.map((n) => (
-              <Link key={n.to} to={n.to} aria-current={isCurrent(n.to) ? 'page' : undefined}>
+              <Link key={n.to} to={n.to} onClick={closeMenu} aria-current={isCurrent(n.to) ? 'page' : undefined}>
                 {n.label}
                 {n.badge && n.badge !== '0' && <span className="sa-nav-badge">{n.badge}</span>}
               </Link>
@@ -232,6 +247,14 @@ export default function StaffLayout({ children }: { children: ReactNode }) {
 
         <div className="sa-body">
           <header className="sa-top">
+            <button
+              type="button" className="sa-menu-btn" aria-label="Open menu" aria-controls="sa-side" aria-expanded={menuOpen}
+              onClick={() => setMenuOn(menuOpen ? null : location.pathname)}
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <path d="M4 7h16M4 12h16M4 17h16" />
+              </svg>
+            </button>
             <span className="sa-org" title={org?.name}>{org?.name}</span>
             <Notifications />
             <Link to="/settings" className="sa-avatar" aria-label="Profile and settings">{initialsOf(displayName)}</Link>

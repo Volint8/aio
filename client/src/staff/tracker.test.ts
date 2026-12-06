@@ -43,8 +43,9 @@ describe('tracker', () => {
     expect(stats[3].alert).toBe(true);
   });
 
-  it('coming up: open work, soonest first', () => {
-    expect(comingUp([todo, late, returned, review, task({ id: 'x' })]).map((t) => t.id)).toEqual(['b', 'c', 'a', 'x']);
+  it('coming up: open work not yet overdue, soonest first', () => {
+    const dueToday = task({ id: 'g', dueDate: '2026-12-04T00:00:00.000Z' });
+    expect(comingUp([todo, late, returned, review, dueToday, task({ id: 'x' })], TODAY).map((t) => t.id)).toEqual(['g', 'c', 'a', 'x']);
   });
 
   it('menu hints', () => {

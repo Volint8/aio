@@ -26,7 +26,8 @@
   line-height: 1.4;
 }
 .sa *, .sa *::before, .sa *::after { box-sizing: border-box; }
-.sa button, .sa input, .sa select, .sa textarea { font-family: 'Inter', system-ui, sans-serif; color: inherit; }
+/* :where keeps this at no weight, so a button's own class sets its colour (Sign out, links, tabs). */
+:where(.sa) :where(button, input, select, textarea) { font-family: 'Inter', system-ui, sans-serif; color: inherit; }
 .sa a { color: var(--ink); }
 .sa a:hover { color: var(--accent); }
 .sa :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -40,10 +41,10 @@
 /* ---------- Shell ---------- */
 .sa-shell { min-height: 100vh; display: flex; }
 .sa-side { flex: 0 0 216px; background: var(--ink); display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
-.sa-brand { display: flex; align-items: baseline; gap: 8px; padding: 20px 20px 18px; border-bottom: 1px solid #2E3540; text-decoration: none; }
+.sa-brand { display: flex; align-items: center; gap: 10px; padding: 18px 20px 16px; border-bottom: 1px solid #2E3540; }
+.sa-brand-link { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+.sa-brand-logo { width: 32px; height: 32px; border-radius: 8px; flex: 0 0 auto; display: block; }
 .sa-brand-name { font-family: 'Fraunces', Georgia, serif; font-size: 24px; font-weight: 700; color: #FFFFFF; }
-.sa-brand-name span { color: var(--accent-soft); }
-.sa-brand-tag { font-family: 'Fraunces', Georgia, serif; font-size: 10px; font-weight: 700; color: var(--accent-soft); letter-spacing: 1px; }
 .sa-nav { display: flex; flex-direction: column; gap: 6px; padding: 16px 10px; }
 .sa-nav a {
   display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 14px; border-radius: 8px; font-size: 15px;
@@ -55,9 +56,11 @@
 .sa-side-foot { margin-top: auto; padding: 16px; }
 .sa-side-foot p { margin: 0 0 10px; font-size: 12px; line-height: 1.45; color: #8C929C; }
 .sa-signout {
-  width: 100%; min-height: 44px; border: 1px solid rgba(232, 131, 107, 0.55); background: transparent; border-radius: 8px;
-  color: var(--accent-soft); font-size: 14px; font-weight: 600; cursor: pointer;
+  width: 100%; min-height: 44px; border: 1px solid rgba(232, 131, 107, 0.7); background: rgba(232, 131, 107, 0.08); border-radius: 8px;
+  color: #FFFFFF; font-size: 14px; font-weight: 600; cursor: pointer;
 }
+.sa-signout:hover { background: rgba(232, 131, 107, 0.2); }
+.sa-menu-btn, .sa-side-close, .sa-scrim { display: none; }
 .sa-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
 .sa-top { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 28px; background: var(--card); border-bottom: 1px solid var(--line); }
 .sa-org { margin-right: auto; display: flex; align-items: center; min-height: 38px; padding: 0 14px; border: 1px solid var(--line); background: var(--soft); border-radius: 8px; font-size: 14px; font-weight: 600; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -78,13 +81,24 @@
 .sa-offline { margin: 0; padding: 10px 28px; background: #FFF6DC; border-bottom: 1px solid #E9C979; font-size: 14px; color: #5C3D00; }
 
 @media (max-width: 760px) {
-  .sa-shell { flex-direction: column; }
-  .sa-side { flex: 0 0 auto; position: static; height: auto; }
-  .sa-nav { flex-direction: row; overflow-x: auto; padding: 8px 10px; }
-  .sa-nav a { flex: 0 0 auto; }
-  .sa-side-foot { display: none; }
+  /* The sidebar stays on the left, as a drawer the menu button opens and closes. */
+  .sa-side {
+    position: fixed; top: 0; left: 0; bottom: 0; z-index: 60; width: min(280px, 84vw); height: 100%; overflow-y: auto;
+    transform: translateX(-100%); visibility: hidden; transition: transform 0.2s ease, visibility 0s linear 0.2s;
+  }
+  .sa-side.is-open { transform: none; visibility: visible; transition: transform 0.2s ease; box-shadow: 8px 0 32px rgba(22, 27, 34, 0.35); }
+  .sa-scrim { display: block; position: fixed; inset: 0; z-index: 55; background: rgba(22, 27, 34, 0.45); border: 0; padding: 0; }
   .sa-brand { padding: 14px 16px 12px; }
-  .sa-top { flex-wrap: wrap; padding: 10px 14px; }
+  .sa-side-close {
+    display: flex; align-items: center; justify-content: center; margin-left: auto; width: 40px; height: 40px; border-radius: 8px;
+    border: 1px solid #2E3540; background: transparent; color: #FFFFFF; font-size: 20px; cursor: pointer;
+  }
+  .sa-menu-btn {
+    display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: 0 0 auto; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; padding: 0;
+  }
+  .sa-top { padding: 10px 14px; gap: 10px; }
+  .sa-org { max-width: none; flex: 1 1 auto; min-width: 0; }
   .sa-notifs { right: 14px; }
   .sa-content { padding: 18px 14px 32px; }
   .sa-offline { padding: 10px 14px; }
@@ -499,3 +513,8 @@
 .sa-np-row.is-head > span { padding: 10px 8px; text-align: center; }
 .sa-np-row.is-head > span:first-child { padding: 10px 16px; text-align: left; }
 .sa-np-label { margin: 0; font-size: 14px; font-weight: 600; }
+
+/* Tracker pages */
+.sa-pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+.sa-pager-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.sa-pager-btns .sa-btn { min-width: 40px; padding: 0 12px; }

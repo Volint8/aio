@@ -23,7 +23,7 @@ export default function Dashboard() {
   const own = useMemo(() => tasks.filter((t) => isMineToOwn(t, me)), [tasks, me]);
   const reviewer = reviewerName(org, me);
   const stats = focusStats(own, today, reviewer);
-  const upcoming = comingUp(own);
+  const upcoming = comingUp(own, today);
   const quote = useQuotes(org?.id)[0];
   const goals = useGoalSummaries(org?.id);
 
@@ -66,7 +66,7 @@ export default function Dashboard() {
           {!tasksLoaded ? (
             <p className="sa-loading" style={{ padding: '16px 20px' }}>Loading your tasks…</p>
           ) : upcoming.length === 0 ? (
-            <p className="sa-empty">Nothing open. Use + New Task to plan or log work.</p>
+            <p className="sa-empty">Nothing due soon. Use + New Task to plan or log work.</p>
           ) : upcoming.map((t) => {
             const state = stateOf(t);
             return (
@@ -77,7 +77,7 @@ export default function Dashboard() {
               </Link>
             );
           })}
-          <p className="sa-hint" style={{ margin: 0, padding: '12px 20px' }}>Your open tasks, soonest due first. Returned tasks need your changes before they can be verified.</p>
+          <p className="sa-hint" style={{ margin: 0, padding: '12px 20px' }}>Your open tasks with deadlines coming up, soonest first. Overdue tasks are under Overdue in My Focus.</p>
         </section>
 
         <section className="sa-card sa-mini-okrs" aria-labelledby="my-okrs">

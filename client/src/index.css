@@ -658,8 +658,8 @@ code, pre, .font-mono, .stat-value, .mono-val, .metric-number {
     -webkit-text-size-adjust: 100%;
   }
 
-  /* Better tap targets for touch */
-  button, a, input, select, textarea {
+  /* Better tap targets for touch. The staff app sizes its own controls, so it is left out. */
+  button:not(.sa *), a:not(.sa *), input:not(.sa *), select:not(.sa *), textarea:not(.sa *) {
     min-height: 44px;
     min-width: 44px;
   }

@@ -4,17 +4,12 @@ import bcrypt from 'bcryptjs';
 import { makeUniqueOrgName, makeUniqueSlug, normalizeOrgName } from '../utils/org.utils';
 import { otpExpiryDate, randomOtp } from '../utils/auth.utils';
 import { sendProvisioningOnboardingEmail } from '../services/email.service';
+import { mapRoleToOrgRole, syncedOrgRole } from './internal-provisioning.logic';
 
 const prisma: PrismaClient = (global as any).prisma || new PrismaClient();
 
 const normalizeEmail = (email: string): string => email.trim().toLowerCase();
 
-const mapRoleToOrgRole = (role: string): 'ADMIN' | 'TEAM_LEAD' | 'MEMBER' => {
-    const normalized = role.trim().toLowerCase();
-    if (normalized === 'admin') return 'ADMIN';
-    if (normalized === 'team_lead') return 'TEAM_LEAD';
-    return 'MEMBER';
-};
 
 const parseOptionalString = (value: unknown): string | undefined => {
     if (typeof value !== 'string') return undefined;
@@ -363,6 +358,11 @@ export const syncProvisioningUser = async (req: Request, res: Response) => {
                 throw new Error('Target organization not found for provisioning');
             }
 
+            const existing = await tx.organizationMember.findUnique({
+                where: { userId_organizationId: { userId: toolUserId, organizationId: org.id } },
+                select: { role: true },
+            });
+
             await tx.organizationMember.upsert({
                 where: {
                     userId_organizationId: {
@@ -371,7 +371,7 @@ export const syncProvisioningUser = async (req: Request, res: Response) => {
                     },
                 },
                 update: {
-                    role: mapRoleToOrgRole(role),
+                    role: syncedOrgRole(existing?.role, role),
                 },
                 create: {
                     userId: toolUserId,

@@ -93,10 +93,10 @@ export function focusStats(own: ServerTask[], today: string, reviewer: string): 
   ];
 }
 
-/** Open tasks, soonest due first; tasks with no due date last. */
-export function comingUp(own: ServerTask[], limit = 5): ServerTask[] {
+/** Open tasks due today or later, soonest first; tasks with no due date last. Overdue work has its own card. */
+export function comingUp(own: ServerTask[], today: string, limit = 5): ServerTask[] {
   return own
-    .filter((t) => isOpen(stateOf(t)))
+    .filter((t) => isOpen(stateOf(t)) && !isOverdue(t, today))
     .sort((a, b) => ((dueDayOf(a) || '9') < (dueDayOf(b) || '9') ? -1 : (dueDayOf(a) || '9') > (dueDayOf(b) || '9') ? 1 : 0))
     .slice(0, limit);
 }

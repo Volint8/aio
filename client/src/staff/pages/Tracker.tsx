@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/useAuth';
 import { useStaff } from '../staffContext';
-import { compareTasks, stateOf } from '../taskModel';
+import { compareTasks, stateOf, type ServerTask } from '../taskModel';
 import {
   focusStats, inTab, isMineToOwn, isOverdue, matchesQuery, menuHint, parseTab, PILL_LABEL, PRIORITY_COLOR, priorityOf, TABS,
   timelineText, type Priority,
@@ -19,6 +19,13 @@ import { fetchTeams, useLoad, type Team } from '../lead/leadApi';
 import { peopleOf, teamsOf } from '../lead/leadModel';
 
 const NO_TEAMS: Team[] = [];
+const PAGE_SIZE = 10;
+/** The task added last comes first, so a new task is at the top of the table. */
+const newestFirst = (a: ServerTask, b: ServerTask) => {
+  const ca = a.createdAt || '';
+  const cb = b.createdAt || '';
+  return ca === cb ? compareTasks(a, b) : ca < cb ? 1 : -1;
+};
 
 const SearchIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5A6270" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -70,9 +77,17 @@ export default function Tracker() {
   const rows = useMemo(
     () => tasks
       .filter((t) => inTab(t, tab, me, today) && matchesQuery(t, query) && (!priority || priorityOf(t) === priority))
-      .sort(compareTasks),
+      .sort(newestFirst),
     [tasks, tab, me, today, query, priority],
   );
+  // A new tab, team, search or priority starts again from the first page.
+  const filterKey = `${tab}|${teamId}|${query}|${priority}`;
+  const [paging, setPaging] = useState({ key: filterKey, page: 0 });
+  const page = paging.key === filterKey ? paging.page : 0;
+  const setPage = (n: number) => setPaging({ key: filterKey, page: n });
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+  const current = Math.min(page, pages - 1);
+  const shown = rows.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE);
   const counts = useMemo(() => Object.fromEntries(tabs.map((t) => [t.key, tasks.filter((x) => inTab(x, t.key, me, today)).length])), [tabs, tasks, me, today]);
 
   const setTab = (key: string) => setParams(key === 'all' ? {} : { tab: key }, { replace: true });
@@ -144,7 +159,7 @@ export default function Tracker() {
             <span role="columnheader">TIMELINE</span>
             <span role="columnheader" style={{ textAlign: 'right' }}>ACTIONS</span>
           </div>
-          {rows.map((t) => {
+          {shown.map((t) => {
             const state = stateOf(t);
             const pri = priorityOf(t);
             const kr = t.krImpacts?.find((i) => i.okrKeyResult)?.okrKeyResult?.title;
@@ -176,6 +191,21 @@ export default function Tracker() {
           <p className="sa-no-rows">No tasks here. Try another tab or filter.</p>
         )}
       </div>
+      {pages > 1 && (
+        <nav className="sa-pager" aria-label="Task pages">
+          <span className="sa-hint">{current * PAGE_SIZE + 1}–{Math.min(rows.length, (current + 1) * PAGE_SIZE)} of {rows.length} tasks</span>
+          <div className="sa-pager-btns">
+            <button type="button" className="sa-btn is-sm" disabled={current === 0} onClick={() => setPage(current - 1)}>Previous</button>
+            {Array.from({ length: pages }, (_, i) => (
+              <button
+                key={i} type="button" className={`sa-btn is-sm${i === current ? ' is-dark' : ''}`} aria-current={i === current ? 'page' : undefined}
+                aria-label={`Page ${i + 1}`} onClick={() => setPage(i)}
+              >{i + 1}</button>
+            ))}
+            <button type="button" className="sa-btn is-sm" disabled={current >= pages - 1} onClick={() => setPage(current + 1)}>Next</button>
+          </div>
+        </nav>
+      )}
       {alertOpen && <AlertModal choices={alertChoices()} onClose={() => setAlertOpen(false)} />}
     </>
   );
