@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mapRoleToOrgRole, syncedOrgRole } from './internal-provisioning.logic';
+import { mapRoleToOrgRole, nextPrimaryTeam, parseDepartment, syncedOrgRole } from './internal-provisioning.logic';
 
 test('mapRoleToOrgRole: admin, team lead, and member for anything else', () => {
   assert.equal(mapRoleToOrgRole(' Admin '), 'ADMIN');
@@ -27,4 +27,20 @@ test('syncedOrgRole: team_lead and admin from the Suite always apply', () => {
 test('syncedOrgRole: a role chosen in the Suite replaces ours, so a lead can be set back to member', () => {
   assert.equal(syncedOrgRole('TEAM_LEAD', 'member', true), 'MEMBER');
   assert.equal(syncedOrgRole('MEMBER', 'team_lead', true), 'TEAM_LEAD');
+});
+
+test('parseDepartment: none sent, cleared, or a tidied name', () => {
+  assert.equal(parseDepartment(undefined), undefined);
+  assert.equal(parseDepartment(null), null);
+  assert.equal(parseDepartment('   '), null);
+  assert.equal(parseDepartment('  Growth   and  Sales '), 'Growth and Sales');
+  assert.throws(() => parseDepartment(4));
+  assert.throws(() => parseDepartment('x'.repeat(121)));
+});
+
+test('nextPrimaryTeam: follows the department unless an admin chose another team', () => {
+  assert.equal(nextPrimaryTeam(null, null, 'growth'), 'growth');
+  assert.equal(nextPrimaryTeam('growth', 'growth', 'sales'), 'sales');
+  assert.equal(nextPrimaryTeam('growth', 'growth', null), null);
+  assert.equal(nextPrimaryTeam('design', 'growth', 'sales'), 'design');
 });

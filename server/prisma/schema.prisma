@@ -106,6 +106,8 @@ model OrganizationMember {
   userId          String
   organizationId  String
   primaryTeamId   String?
+  // The team that matches this person's department in Volint Suite. The Suite keeps it up to date; other teams are ours.
+  suiteTeamId     String?
   role            String                   @default("MEMBER") // MEMBER, TEAM_LEAD, ADMIN
   joinedAt        DateTime                 @default(now())
   user            User                     @relation(fields: [userId], references: [id])

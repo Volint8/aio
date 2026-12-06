@@ -1,15 +1,64 @@
 import { Request, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import { makeUniqueOrgName, makeUniqueSlug, normalizeOrgName } from '../utils/org.utils';
 import { otpExpiryDate, randomOtp } from '../utils/auth.utils';
 import { sendProvisioningOnboardingEmail } from '../services/email.service';
-import { mapRoleToOrgRole, syncedOrgRole } from './internal-provisioning.logic';
+import { mapRoleToOrgRole, nextPrimaryTeam, parseDepartment, syncedOrgRole } from './internal-provisioning.logic';
 
 const prisma: PrismaClient = (global as any).prisma || new PrismaClient();
 
 const normalizeEmail = (email: string): string => email.trim().toLowerCase();
 
+
+/**
+ * Puts someone in the team named after their department in the Suite, creating it when it is new, and takes them out of
+ * the team for the department they left. Teams added here in Apraizal are left alone. Admins are never in teams.
+ */
+const applySuiteTeam = async (
+    tx: Prisma.TransactionClient,
+    input: { organizationId: string; userId: string; department: string | null },
+) => {
+    const member = await tx.organizationMember.findUnique({
+        where: { userId_organizationId: { userId: input.userId, organizationId: input.organizationId } },
+        select: { id: true, role: true, primaryTeamId: true, suiteTeamId: true },
+    });
+    if (!member) return;
+
+    const department = member.role === 'ADMIN' ? null : input.department;
+    let teamId: string | null = null;
+    if (department) {
+        const team = await tx.team.upsert({
+            where: { organizationId_normalizedName: { organizationId: input.organizationId, normalizedName: normalizeOrgName(department) } },
+            update: {},
+            create: { organizationId: input.organizationId, name: department, normalizedName: normalizeOrgName(department) },
+            select: { id: true },
+        });
+        teamId = team.id;
+    }
+
+    const oldTeamId = member.suiteTeamId;
+    if (oldTeamId && oldTeamId !== teamId) {
+        await tx.organizationMemberTeam.deleteMany({ where: { organizationMemberId: member.id, teamId: oldTeamId } });
+        await tx.team.updateMany({ where: { id: oldTeamId, leadUserId: input.userId }, data: { leadUserId: null } });
+    }
+    if (teamId) {
+        await tx.organizationMemberTeam.upsert({
+            where: { organizationMemberId_teamId: { organizationMemberId: member.id, teamId } },
+            update: {},
+            create: { organizationMemberId: member.id, teamId },
+        });
+        // A team lead leads their department's team when it has no lead yet.
+        if (member.role === 'TEAM_LEAD') {
+            await tx.team.updateMany({ where: { id: teamId, leadUserId: null }, data: { leadUserId: input.userId } });
+        }
+    }
+
+    await tx.organizationMember.update({
+        where: { id: member.id },
+        data: { suiteTeamId: teamId, primaryTeamId: nextPrimaryTeam(member.primaryTeamId, oldTeamId, teamId) },
+    });
+};
 
 const parseOptionalString = (value: unknown): string | undefined => {
     if (typeof value !== 'string') return undefined;
@@ -170,6 +219,7 @@ export const createProvisioningUser = async (req: Request, res: Response) => {
         const role = parseRole(req.body.role);
         const toolOrganizationId = parseOptionalOrgId(req.body.toolOrganizationId);
         const organizationName = parseRequiredString(req.body.organizationName, 'organizationName');
+        const department = parseDepartment(req.body.department);
         const onboardingOtp = randomOtp();
         const onboardingOtpExpiresAt = otpExpiryDate();
 
@@ -246,6 +296,9 @@ export const createProvisioningUser = async (req: Request, res: Response) => {
                     role: mapRoleToOrgRole(role),
                 },
             });
+            if (department !== undefined) {
+                await applySuiteTeam(tx, { organizationId: organization.id, userId: createdUser.id, department });
+            }
 
             return {
                 toolUserId: createdUser.id,
@@ -278,6 +331,7 @@ export const syncProvisioningUser = async (req: Request, res: Response) => {
         const role = parseRole(req.body.role);
         const toolOrganizationId = parseOptionalOrgId(req.body.toolOrganizationId);
         const organizationName = parseRequiredString(req.body.organizationName, 'organizationName');
+        const department = parseDepartment(req.body.department);
 
         const user = await prisma.user.findUnique({ where: { id: toolUserId } });
         if (!user) {
@@ -329,6 +383,8 @@ export const syncProvisioningUser = async (req: Request, res: Response) => {
                     });
                     // Admins don't lead teams: a lead made admin leaves those teams without a lead.
                     await tx.team.updateMany({ where: { organizationId: targetOrgId, leadUserId: toolUserId }, data: { leadUserId: null } });
+                    // Admins aren't in teams, so they leave their department's team.
+                    await applySuiteTeam(tx, { organizationId: targetOrgId, userId: toolUserId, department: null });
                     return;
                 }
 
@@ -386,6 +442,9 @@ export const syncProvisioningUser = async (req: Request, res: Response) => {
             // their teams, or those teams could never be saved again.
             if (nextRole !== 'TEAM_LEAD') {
                 await tx.team.updateMany({ where: { organizationId: org.id, leadUserId: toolUserId }, data: { leadUserId: null } });
+            }
+            if (department !== undefined) {
+                await applySuiteTeam(tx, { organizationId: org.id, userId: toolUserId, department });
             }
         });
 
