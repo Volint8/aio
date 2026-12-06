@@ -132,6 +132,7 @@ export const sendAlert = async (req: Request, res: Response) => {
               targetType: 'INDIVIDUAL',
               targetId: admin.userId,
               type,
+              event: 'alerts',
               message,
               link
             },
@@ -185,6 +186,7 @@ export const sendAlert = async (req: Request, res: Response) => {
         targetType,
         targetId,
         type,
+        event: 'alerts',
         message,
         link
       },

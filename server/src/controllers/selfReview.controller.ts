@@ -176,8 +176,8 @@ export const submitMySelfReview = async (req: Request, res: Response) => {
     ]);
     const message = `${me?.name || me?.email || 'A teammate'} sent their ${cycle} self-review.`;
     const rows = leads.length
-      ? leads.map((l) => ({ organizationId, senderId: userId, targetType: 'INDIVIDUAL', targetId: l.id, type: 'FEEDBACK', message, link: `/team/${userId}` }))
-      : [{ organizationId, senderId: userId, targetType: 'ADMINS', targetId: organizationId, type: 'FEEDBACK', message, link: '/appraisals' }];
+      ? leads.map((l) => ({ organizationId, senderId: userId, targetType: 'INDIVIDUAL', targetId: l.id, type: 'FEEDBACK', event: 'selfreview', message, link: `/team/${userId}` }))
+      : [{ organizationId, senderId: userId, targetType: 'ADMINS', targetId: organizationId, type: 'FEEDBACK', event: 'selfreview', message, link: '/appraisals' }];
     try {
       await prisma.notification.createMany({ data: rows });
       void pushForNotifications(rows);

@@ -80,6 +80,7 @@ import internalSuiteRoutes from './routes/internal-suite.routes';
 import { startTaskPurgeJob } from './jobs/taskPurge.job';
 import { startUserPurgeJob } from './jobs/userPurge.job';
 import { startWeeklyPromptsJob } from './jobs/weeklyPrompts.job';
+import { startDailyAlertsJob } from './jobs/dailyAlerts.job';
 
 // Make prisma available globally for controllers
 import { PrismaClient } from '@prisma/client';
@@ -146,4 +147,5 @@ server.listen(PORT, () => {
     startTaskPurgeJob();
     startUserPurgeJob();
     startWeeklyPromptsJob();
+    startDailyAlertsJob();
 });

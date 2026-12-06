@@ -40,10 +40,10 @@ async function actorOf(req: Request, org: Awaited<ReturnType<typeof loadOrg>>) {
   return { userId, role: me.role, ledTeamIds: ledTeamIds(org.teams, userId), name: me.name };
 }
 
-const notify = async (rows: Array<{ organizationId: string; senderId: string; targetId: string; message: string; link: string }>) => {
+const notify = async (rows: Array<{ organizationId: string; senderId: string; targetId: string; message: string; link: string; event?: string }>) => {
   if (rows.length === 0) return;
   const created = await prisma.$transaction(rows.map((r) => prisma.notification.create({
-    data: { organizationId: r.organizationId, senderId: r.senderId, targetType: 'INDIVIDUAL', targetId: r.targetId, type: 'FEEDBACK', message: r.message, link: r.link },
+    data: { organizationId: r.organizationId, senderId: r.senderId, targetType: 'INDIVIDUAL', targetId: r.targetId, type: 'FEEDBACK', event: r.event || null, message: r.message, link: r.link },
   })));
   void pushForNotifications(created);
 };
@@ -195,6 +195,7 @@ export const createKeyResult = async (req: Request, res: Response) => {
       organizationId,
       senderId: actor.userId,
       targetId: input.assignedUserId,
+      event: 'assigned',
       message: `${firstName(actor.name)} set a new OKR for you: ${input.objective} · ${input.title}`,
       link: '/goals',
     }]);
@@ -234,6 +235,7 @@ export const commentOnKeyResult = async (req: Request, res: Response) => {
       organizationId,
       senderId: actor.userId,
       targetId,
+      event: 'okrcomment',
       message: `${firstName(actor.name)} commented on “${kr.title}”: ${parsed.text}`,
       link: targetId === owner!.userId ? '/goals' : `/team/${owner!.userId}`,
     })));
@@ -299,7 +301,7 @@ export const updateCycle = async (req: Request, res: Response) => {
     const message = `The review cycle is now ${day(parsed.cycle.cycleStart!)} to ${day(parsed.cycle.cycleEnd!)}`
       + (parsed.cycle.reviewDue ? `. Self-reviews are due ${day(parsed.cycle.reviewDue)}.` : '.');
     await notify(org.people.filter((p) => p.userId !== actor.userId).map((p) => ({
-      organizationId, senderId: actor.userId, targetId: p.userId, message, link: '/home',
+      organizationId, senderId: actor.userId, targetId: p.userId, message, link: '/home', event: 'review',
     })));
     res.json(updated);
   } catch (error) {
@@ -380,7 +382,7 @@ export const signOffAppraisal = async (req: Request, res: Response) => {
     if (input.subjectType === 'INDIVIDUAL') {
       await notify([{
         organizationId, senderId: actor.userId, targetId: input.subjectId,
-        message: `Your ${input.cycle} appraisal is signed off. You can read it on your Self-review page.`, link: '/review',
+        message: `Your ${input.cycle} appraisal is signed off. You can read it on your Self-review page.`, link: '/review', event: 'review',
       }]);
     }
     res.status(201).json(appraisal);

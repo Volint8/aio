@@ -1957,11 +1957,12 @@ const notifyAssignedKeyResults = async (params: {
             targetType: 'INDIVIDUAL',
             targetId: assignee.id,
             type: 'PRIORITY_ALERT',
+            event: 'assigned',
             message: `You have been assigned a key result: ${kr.title}`,
             link: '/goals'
           }
         });
-        void pushForNotifications(created);
+        void pushForNotifications(created, { skipEmail: true });
 
         await sendKeyResultNotificationEmail({
           to: assignee.email,
@@ -2220,11 +2221,12 @@ export const createOkr = async (req: Request, res: Response) => {
                       targetType: 'TEAM',
                       targetId: assignment.targetId,
                       type: 'PRIORITY_ALERT',
+                      event: 'assigned',
                       message: `New OKR assigned to ${team.name}: ${okr.title}`,
                       link: '/goals'
                     }
                   });
-                  void pushForNotifications(created);
+                  void pushForNotifications(created, { skipEmail: true });
 
                   for (const member of team.members) {
                     try {

@@ -217,7 +217,7 @@ export default function TaskPage() {
               <span>{line.text}{line.quote && <q>{line.quote}</q>}</span>
             </div>
           ))}
-          {state !== 'cancelled' && <CommentBox taskId={task.id} onPosted={async () => { toast('Comment posted.'); await load(); }} />}
+          {state !== 'cancelled' && <CommentBox taskId={task.id} onPosted={async () => { toast('Comment posted. Everyone on the task is notified.'); await load(); }} />}
         </section>
 
         <aside className="sa-task-side">

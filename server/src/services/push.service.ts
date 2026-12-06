@@ -129,7 +129,7 @@ export const recipientsOf = async (row: Pick<NotificationRow, 'organizationId' |
  * `skipEmailTo` leaves out people who were already emailed about it some other way.
  * Call it without awaiting: it never throws and must not slow the request down.
  */
-export const pushForNotifications = async (rows: NotificationRow | NotificationRow[], options: { skipEmailTo?: string[] } = {}) => {
+export const pushForNotifications = async (rows: NotificationRow | NotificationRow[], options: { skipEmailTo?: string[]; skipEmail?: boolean; includeSender?: boolean } = {}) => {
   const list = Array.isArray(rows) ? rows : [rows];
   if (list.length === 0) return;
   const pushOn = isPushConfigured();
@@ -139,7 +139,7 @@ export const pushForNotifications = async (rows: NotificationRow | NotificationR
     const orgs = await prisma.organization.findMany({ where: { id: { in: orgIds } }, select: { id: true, name: true } });
     const orgName = new Map(orgs.map((org) => [org.id, org.name]));
     for (const row of list) {
-      const recipients = Array.from(new Set((await recipientsOf(row)).filter((id) => id !== row.senderId)));
+      const recipients = Array.from(new Set((await recipientsOf(row)).filter((id) => options.includeSender || id !== row.senderId)));
       if (recipients.length === 0) continue;
       const people = await prisma.user.findMany({
         where: { id: { in: recipients }, deletedAt: null },
@@ -156,7 +156,7 @@ export const pushForNotifications = async (rows: NotificationRow | NotificationR
         if (pushOn && wants(prefs, choice, 'push') && !isQuiet(prefs.quiet, zonedParts(now, person.timezone || DEFAULT_TIME_ZONE))) {
           toPush.push(person.id);
         }
-        if (choice && person.email && wants(prefs, choice, 'email') && !options.skipEmailTo?.includes(person.id)) {
+        if (choice && person.email && wants(prefs, choice, 'email') && !options.skipEmail && !options.skipEmailTo?.includes(person.id)) {
           await sendNotificationEmail({
             to: person.email, name: person.name, organizationName: orgName.get(row.organizationId) || 'Apraizal', message: row.message, link: row.link
           }).catch((error) => console.error('Notification email failed:', error?.message || error));

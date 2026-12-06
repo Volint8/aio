@@ -63,7 +63,7 @@ export type NotifyPrefs = {
   digest: boolean;
 };
 
-export const DEFAULT_QUIET: QuietHours = { on: false, from: '20:00', to: '07:00', weekends: true };
+export const DEFAULT_QUIET: QuietHours = { on: true, from: '20:00', to: '07:00', weekends: true };
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 const bools = (value: unknown): Record<string, boolean> => {

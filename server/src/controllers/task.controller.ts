@@ -1,4 +1,5 @@
 import { Request, Response } from 'express';
+import { choiceFor, readPrefs, wants, type StaffRole } from '../services/notifyPrefs.logic';
 import { PrismaClient } from '@prisma/client';
 import { sendTaskAssignmentEmail, sendTaskAlertEmail } from '../services/email.service';
 import { normalizeOrgName } from '../utils/org.utils';
@@ -82,7 +83,7 @@ const notifyTaskAssignment = async (params: {
         const [assignee, assigner] = await Promise.all([
             prisma.user.findUnique({
                 where: { id: assigneeId },
-                select: { email: true, name: true }
+                select: { email: true, name: true, notifyPrefs: true, organizations: { where: { organizationId }, select: { role: true } } }
             }),
             prisma.user.findUnique({
                 where: { id: assignerId },
@@ -99,15 +100,17 @@ const notifyTaskAssignment = async (params: {
                     targetType: 'INDIVIDUAL',
                     targetId: assigneeId,
                     type: 'PRIORITY_ALERT',
+                    event: 'assigned',
                     message: `New task assigned to you: ${taskTitle}`,
                     link: taskId ? `/tasks/${taskId}` : null
                 }
             });
-            void pushForNotifications(created);
+            void pushForNotifications(created, { skipEmail: true });
         }
 
-        // Send email notification
-        if (assignee?.email) {
+        // The assignment email has the details, so it replaces the generic one; it follows their email choice.
+        const assigneeRole = (assignee?.organizations[0]?.role || 'MEMBER') as StaffRole;
+        if (assignee?.email && wants(readPrefs(assignee.notifyPrefs), choiceFor('assigned', assigneeRole), 'email')) {
             await sendTaskAssignmentEmail({
                 to: assignee.email,
                 assigneeName: assignee.name,
@@ -173,6 +176,7 @@ const notifyTaskPendingApproval = async (params: {
                 targetType: 'INDIVIDUAL',
                 targetId,
                 type: 'PRIORITY_ALERT',
+                event: 'submitted',
                 message: `Task pending approval: ${taskTitle}`,
                 link: '/dashboard'
             }))
@@ -225,6 +229,7 @@ const notifyKrLinkedTask = async (params: {
             targetType: 'INDIVIDUAL',
             targetId,
             type: 'PRIORITY_ALERT',
+            event: 'okrtask',
             message: `${actorName} added a task to an OKR: ${taskTitle} (${keyResultTitle})`,
             link: `/tasks/${taskId}`
         }));
@@ -232,6 +237,62 @@ const notifyKrLinkedTask = async (params: {
         void pushForNotifications(rows);
     } catch (error) {
         console.error('OKR task notification failed:', error);
+    }
+};
+
+/** Whoever verifies this person's work: their team lead, or the admins for a lead or a member without one. */
+const verifierIdsOf = async (organizationId: string, ownerId: string) => {
+    const owner = await getMembershipWithTeams(prisma, ownerId, organizationId);
+    if (!owner) return [] as string[];
+    const teamIds = getMembershipTeamIds(owner);
+    const leads = owner.role === 'MEMBER' && teamIds.length > 0
+        ? await prisma.organizationMember.findMany({
+            where: {
+                organizationId,
+                role: 'TEAM_LEAD',
+                OR: [
+                    { primaryTeamId: { in: teamIds } },
+                    { teamMemberships: { some: { teamId: { in: teamIds } } } }
+                ]
+            },
+            select: { userId: true }
+        })
+        : [];
+    const verifiers = leads.length > 0
+        ? leads
+        : await prisma.organizationMember.findMany({ where: { organizationId, role: 'ADMIN' }, select: { userId: true } });
+    return verifiers.map((v) => v.userId).filter((id) => id !== ownerId);
+};
+
+/** A comment on a task: the owner, the supporter and whoever verifies the owner's work hear about it. */
+const notifyTaskComment = async (params: {
+    task: { id: string; title: string; organizationId: string; assigneeId: string | null; supporterId: string | null };
+    authorId: string;
+    content: string;
+}) => {
+    const { task, authorId, content } = params;
+    try {
+        const author = await prisma.user.findUnique({ where: { id: authorId }, select: { name: true, email: true } });
+        const verifiers = task.assigneeId ? await verifierIdsOf(task.organizationId, task.assigneeId) : [];
+        const targets = Array.from(new Set([task.assigneeId, task.supporterId, ...verifiers]
+            .filter((id): id is string => Boolean(id) && id !== authorId)));
+        if (!targets.length) return;
+        const plain = content.replace(/@\[([^\]]+)\]\(user:[a-f0-9-]+\)/g, '@$1').trim();
+        const text = `${author?.name || author?.email || 'Someone'} commented on "${task.title}": ${plain}`;
+        const rows = targets.map((targetId) => ({
+            organizationId: task.organizationId,
+            senderId: authorId,
+            targetType: 'INDIVIDUAL',
+            targetId,
+            type: 'FEEDBACK',
+            event: 'comments',
+            message: text.length > 500 ? `${text.slice(0, 499)}…` : text,
+            link: `/tasks/${task.id}`
+        }));
+        await prisma.notification.createMany({ data: rows });
+        void pushForNotifications(rows);
+    } catch (error) {
+        console.error('Task comment notification failed:', error);
     }
 };
 
@@ -262,6 +323,7 @@ const notifyTaskDecision = async (params: {
             targetType: 'INDIVIDUAL',
             targetId,
             type: decision === 'APPROVED' ? 'TASK_VERIFIED' : 'TASK_RETURNED',
+            event: 'verified',
             message: message.length > 500 ? `${message.slice(0, 499)}…` : message,
             link: `/tasks/${taskId}`
         }));
@@ -1608,6 +1670,8 @@ export const addComment = async (req: Request, res: Response) => {
             }
         });
 
+        void notifyTaskComment({ task, authorId: userId, content });
+
         // Send notifications to mentioned users
         if (mentionedUserIds.size > 0) {
             const mentionedUsers = await prisma.user.findMany({
@@ -2595,11 +2659,12 @@ export const upsertTaskKrImpacts = async (req: Request, res: Response) => {
                                     targetType: 'INDIVIDUAL',
                                     targetId: matched.user.id,
                                     type: 'PRIORITY_ALERT',
+                                    event: 'comments',
                                     message: `You've been mentioned in task "${taskWithOrg.title}" via metric: ${metric}`,
                                     link: `/tasks/${taskId}`
                                 }
                             });
-                            void pushForNotifications(created);
+                            void pushForNotifications(created, { skipEmail: true });
 
                             // send email (silent fail)
                             if (matched.user.email) {

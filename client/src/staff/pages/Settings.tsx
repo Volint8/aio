@@ -130,7 +130,17 @@ function PasswordSection() {
   );
 }
 
-type Prefs = { timezone: string | null; weeklyPrompts: boolean; devices: number };
+type NotifyItem = { key: string; label: string; sub: string; push: boolean; email: boolean };
+type Quiet = { on: boolean; from: string; to: string; weekends: boolean };
+type NotifyView = { items: NotifyItem[]; quiet: Quiet; digest: boolean };
+type Prefs = { timezone: string | null; weeklyPrompts: boolean; devices: number; notify?: NotifyView };
+type NotifyChange = { push?: Record<string, boolean>; email?: Record<string, boolean>; quiet?: Partial<Quiet>; digest?: boolean };
+
+const DIGEST_HINT = {
+  admin: (org: string) => `Every Monday at 8:00: what needs attention across ${org}, appraisals waiting and seats used.`,
+  lead: () => 'Every Monday at 8:00: your week ahead, plus what your team has waiting to verify.',
+  member: () => 'Every Monday at 8:00: tasks due this week, anything returned, and how your OKRs moved.',
+};
 
 const PUSH_HINT: Record<string, string> = {
   checking: 'Checking this device…',
@@ -139,7 +149,7 @@ const PUSH_HINT: Record<string, string> = {
   unavailable: "Notifications to devices aren't switched on for Apraizal yet.",
   denied: 'Notifications are blocked for this site. Allow them in your browser settings, then come back here.',
   off: 'Turn them on and your browser asks for permission once.',
-  on: 'You hear here when work is verified or returned, when you get a task or OKR, and for your Monday and Friday prompts. Turn this off on a shared computer.',
+  on: 'Your choices below decide which ones you get. Turn this off on a shared computer.',
 };
 
 const BellIcon = () => (
@@ -150,7 +160,7 @@ const BellIcon = () => (
 
 function NotificationsSection() {
   const ids = useId();
-  const { toast } = useStaff();
+  const { toast, org, role } = useStaff();
   const push = usePush();
   const app = useInstall();
   const [prefs, setPrefs] = useState<Prefs | null>(null);
@@ -161,8 +171,34 @@ function NotificationsSection() {
   const detected = browserZone();
 
   useEffect(() => {
-    api.get('/notifications/preferences').then((res) => setPrefs(res.data)).catch(() => setFailed(true));
-  }, [push.status]);
+    api.get('/notifications/preferences', { params: { orgId: org?.id } }).then((res) => setPrefs(res.data)).catch(() => setFailed(true));
+  }, [push.status, org?.id]);
+
+  const changeNotify = async (change: NotifyChange, what: string, done?: string) => {
+    if (!prefs?.notify) return;
+    setSaving(what);
+    setError('');
+    const before = prefs;
+    const n = prefs.notify;
+    setPrefs({
+      ...prefs,
+      notify: {
+        items: n.items.map((i) => ({ ...i, push: change.push?.[i.key] ?? i.push, email: change.email?.[i.key] ?? i.email })),
+        quiet: { ...n.quiet, ...change.quiet },
+        digest: change.digest ?? n.digest,
+      },
+    });
+    try {
+      const res = await api.patch('/notifications/preferences', { notify: change }, { params: { orgId: org?.id } });
+      setPrefs((p) => ({ ...(p || before), ...res.data }));
+      if (done) toast(done);
+    } catch (err) {
+      setPrefs(before);
+      setError(errorText(err, "That setting didn't save. Try again."));
+    } finally {
+      setSaving('');
+    }
+  };
 
   const patch = async (change: Partial<Prefs>, what: string, done: string) => {
     if (!prefs) return;
@@ -214,7 +250,7 @@ function NotificationsSection() {
       <div className="sa-head-row">
         <div>
           <h2 id={`${ids}-h`} className="sa-serif" style={{ fontSize: 19 }}>Notifications</h2>
-          <p className="sa-hint" style={{ marginTop: 4 }}>Everything always appears under the bell. Choose what also reaches you as a push notification.</p>
+          <p className="sa-hint" style={{ marginTop: 4 }}>Everything always appears under the bell. Choose what also reaches you as a push notification or an email.</p>
         </div>
         <span className="sa-tag">YOUR CHOICE · NOT SET BY YOUR ADMIN</span>
       </div>
@@ -241,6 +277,77 @@ function NotificationsSection() {
         <p className="sa-hint" role="status" style={{ marginTop: 16 }}>Loading…</p>
       ) : (
         <>
+          {prefs.notify && (
+            <>
+              <div role="table" aria-label="Notification choices" className="sa-np-table">
+                <div role="row" className="sa-np-row is-head">
+                  <span role="columnheader">WHEN</span><span role="columnheader">PUSH</span><span role="columnheader">EMAIL</span>
+                </div>
+                {prefs.notify.items.map((it) => (
+                  <div role="row" key={it.key} className="sa-np-row">
+                    <div role="cell"><p className="sa-np-label">{it.label}</p><p className="sa-hint" style={{ margin: '2px 0 0' }}>{it.sub || 'Shown under the bell either way.'}</p></div>
+                    <div role="cell">
+                      <button
+                        type="button" role="switch" aria-checked={it.push} aria-label={`Push: ${it.label}`} className={`sa-switch${on ? '' : ' is-pale'}`}
+                        disabled={saving === `p-${it.key}`}
+                        onClick={() => void changeNotify({ push: { [it.key]: !it.push } }, `p-${it.key}`, !on && !it.push ? 'Saved. Turn on push for this device above so it can reach you.' : undefined)}
+                      ><span /></button>
+                    </div>
+                    <div role="cell">
+                      <button
+                        type="button" role="switch" aria-checked={it.email} aria-label={`Email: ${it.label}`} className="sa-switch"
+                        disabled={saving === `e-${it.key}`} onClick={() => void changeNotify({ email: { [it.key]: !it.email } }, `e-${it.key}`)}
+                      ><span /></button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <p className="sa-hint" style={{ marginTop: 8 }}>
+                {on
+                  ? 'Push goes to every device where you’ve turned it on. Email goes to your Volint Suite address.'
+                  : 'Push is off on this device, so pale switches are saved but won’t buzz here yet. Email goes to your Volint Suite address.'}
+              </p>
+
+              <div className="sa-setting">
+                <button
+                  type="button" role="switch" aria-checked={prefs.notify.quiet.on} aria-label="Quiet hours" className="sa-switch" disabled={saving === 'quiet'}
+                  onClick={() => void changeNotify({ quiet: { on: !prefs.notify!.quiet.on } }, 'quiet')}
+                ><span /></button>
+                <div className="sa-setting-text">
+                  <p>Quiet hours</p>
+                  <p className="sa-hint" style={{ marginTop: 2 }}>No push notifications during these hours. Anything that arrives waits under the bell, and nothing is lost.</p>
+                  {prefs.notify.quiet.on && (
+                    <>
+                      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 10 }}>
+                        <label style={{ fontSize: 13, fontWeight: 600 }}>From
+                          <input type="time" className="sa-input" style={{ display: 'block', marginTop: 6 }} value={prefs.notify.quiet.from} onChange={(e) => e.target.value && void changeNotify({ quiet: { from: e.target.value } }, 'quiet')} />
+                        </label>
+                        <label style={{ fontSize: 13, fontWeight: 600 }}>To
+                          <input type="time" className="sa-input" style={{ display: 'block', marginTop: 6 }} value={prefs.notify.quiet.to} onChange={(e) => e.target.value && void changeNotify({ quiet: { to: e.target.value } }, 'quiet')} />
+                        </label>
+                        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 600, marginTop: 22 }}>
+                          <input type="checkbox" checked={prefs.notify.quiet.weekends} onChange={(e) => void changeNotify({ quiet: { weekends: e.target.checked } }, 'quiet')} style={{ width: 18, height: 18 }} />
+                          Quiet all weekend
+                        </label>
+                      </div>
+                      <p className="sa-hint" style={{ margin: '6px 0 0' }}>Times are in your time zone ({(zone || 'Africa/Lagos').replace(/_/g, ' ')}).</p>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              <div className="sa-setting">
+                <button
+                  type="button" role="switch" aria-checked={prefs.notify.digest} aria-label="Monday summary email" className="sa-switch" disabled={saving === 'digest'}
+                  onClick={() => void changeNotify({ digest: !prefs.notify!.digest }, 'digest')}
+                ><span /></button>
+                <div className="sa-setting-text">
+                  <p>Monday summary email</p>
+                  <p className="sa-hint" style={{ marginTop: 2 }}>{DIGEST_HINT[role](org?.name || 'your organisation')}</p>
+                </div>
+              </div>
+            </>
+          )}
           <div className="sa-setting">
             <button
               type="button" role="switch" aria-checked={prefs.weeklyPrompts} aria-labelledby={`${ids}-wp`} className="sa-switch" disabled={saving === 'prompts'}

@@ -2,8 +2,21 @@ import { Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
 import { getVapidPublicKey, pushToUsers } from '../services/push.service';
 import { isValidTimeZone } from '../utils/time.utils';
+import { applyPatch, prefsView, readPrefs, type StaffRole } from '../services/notifyPrefs.logic';
 
 const prisma: PrismaClient = (global as any).prisma || new PrismaClient();
+
+/** The person's role in the organisation the settings screen is for (?orgId=), or their highest role anywhere. */
+const roleOf = async (userId: string, orgId: unknown): Promise<StaffRole> => {
+  const rows = await prisma.organizationMember.findMany({
+    where: { userId, ...(typeof orgId === 'string' && orgId ? { organizationId: orgId } : {}) },
+    select: { role: true }
+  });
+  const roles = rows.map((r) => r.role);
+  if (roles.includes('ADMIN')) return 'ADMIN';
+  if (roles.includes('TEAM_LEAD')) return 'TEAM_LEAD';
+  return 'MEMBER';
+};
 
 const isPushEndpoint = (value: unknown): value is string => {
   if (typeof value !== 'string' || value.length > 2000) return false;
@@ -97,10 +110,14 @@ export const getPreferences = async (req: Request, res: Response) => {
     const userId = (req as any).user.userId;
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { timezone: true, weeklyPrompts: true, _count: { select: { pushSubscriptions: true } } }
+      select: { timezone: true, weeklyPrompts: true, notifyPrefs: true, _count: { select: { pushSubscriptions: true } } }
     });
     if (!user) return res.status(404).json({ error: 'User not found' });
-    return res.json({ timezone: user.timezone, weeklyPrompts: user.weeklyPrompts, devices: user._count.pushSubscriptions });
+    const role = await roleOf(userId, req.query.orgId);
+    return res.json({
+      timezone: user.timezone, weeklyPrompts: user.weeklyPrompts, devices: user._count.pushSubscriptions,
+      notify: prefsView(readPrefs(user.notifyPrefs), role)
+    });
   } catch (error) {
     console.error('Get notification preferences error:', error);
     return res.status(500).json({ error: 'Internal server error' });
@@ -110,8 +127,8 @@ export const getPreferences = async (req: Request, res: Response) => {
 export const updatePreferences = async (req: Request, res: Response) => {
   try {
     const userId = (req as any).user.userId;
-    const { timezone, weeklyPrompts } = req.body || {};
-    const data: { timezone?: string; weeklyPrompts?: boolean } = {};
+    const { timezone, weeklyPrompts, notify } = req.body || {};
+    const data: { timezone?: string; weeklyPrompts?: boolean; notifyPrefs?: object } = {};
     if (timezone !== undefined) {
       if (!isValidTimeZone(timezone)) return res.status(400).json({ error: 'That time zone is not valid.' });
       data.timezone = timezone;
@@ -120,8 +137,16 @@ export const updatePreferences = async (req: Request, res: Response) => {
       if (typeof weeklyPrompts !== 'boolean') return res.status(400).json({ error: 'weeklyPrompts must be true or false.' });
       data.weeklyPrompts = weeklyPrompts;
     }
-    const user = await prisma.user.update({ where: { id: userId }, data, select: { timezone: true, weeklyPrompts: true } });
-    return res.json(user);
+    if (notify !== undefined) {
+      if (!notify || typeof notify !== 'object') return res.status(400).json({ error: 'notify must be a set of choices.' });
+      const current = await prisma.user.findUnique({ where: { id: userId }, select: { notifyPrefs: true } });
+      const next = applyPatch(readPrefs(current?.notifyPrefs), notify);
+      if ('error' in next) return res.status(400).json({ error: next.error });
+      data.notifyPrefs = next;
+    }
+    const user = await prisma.user.update({ where: { id: userId }, data, select: { timezone: true, weeklyPrompts: true, notifyPrefs: true } });
+    const role = await roleOf(userId, req.query.orgId);
+    return res.json({ timezone: user.timezone, weeklyPrompts: user.weeklyPrompts, notify: prefsView(readPrefs(user.notifyPrefs), role) });
   } catch (error) {
     console.error('Update notification preferences error:', error);
     return res.status(500).json({ error: 'Internal server error' });

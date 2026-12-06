@@ -5,6 +5,7 @@ import { paystackService } from '../infrastructure/payment/paystack.service';
 import { subscriptionService } from '../application/services/subscription.service';
 import { getTierByUserCount, getPriceForTier } from '../config/pricing.config';
 import { cardOf } from './payment.logic';
+import { pushForNotifications } from '../services/push.service';
 
 const prisma = new PrismaClient();
 
@@ -419,6 +420,9 @@ export const handleWebhook = async (req: Request, res: Response) => {
       case 'charge.success':
         await handleChargeSuccess(event.data);
         break;
+      case 'charge.failed':
+        await handleChargeFailed(event.data);
+        break;
       case 'subscription.create':
         await handleSubscriptionCreate(event.data);
         break;
@@ -444,6 +448,26 @@ export const handleWebhook = async (req: Request, res: Response) => {
     return res.status(500).json({ error: error.message || 'Webhook processing failed' });
   }
 };
+
+/** Tells the organisation's admins about a payment, as a billing notification (email by default). */
+async function notifyBilling(organizationId: string, senderId: string, message: string) {
+  try {
+    const row = { organizationId, senderId, targetType: 'ADMINS', targetId: organizationId, type: 'FEEDBACK', event: 'billing', message, link: '/subscription' };
+    await prisma.notification.create({ data: row });
+    void pushForNotifications(row, { includeSender: true });
+  } catch (error) {
+    console.error('Billing notification failed:', error);
+  }
+}
+
+const nairaText = (kobo: number, currency: string) => (currency === 'NGN' ? `₦${(kobo / 100).toLocaleString('en-NG')}` : `${currency} ${(kobo / 100).toLocaleString()}`);
+
+async function handleChargeFailed(data: any) {
+  const payment = data?.reference ? await prisma.payment.findUnique({ where: { paystackReference: data.reference } }) : null;
+  if (!payment || payment.status === 'success') return;
+  await prisma.payment.update({ where: { id: payment.id }, data: { status: 'failed' } }).catch(() => undefined);
+  await notifyBilling(payment.organizationId, payment.userId, `A payment of ${nairaText(payment.amount, payment.currency)} didn’t go through. Check the card on Paystack and try again.`);
+}
 
 async function handleChargeSuccess(data: any) {
   const reference = data.reference;
@@ -495,6 +519,8 @@ async function handleChargeSuccess(data: any) {
   const paystackCustomerId = (payment.metadata as any)?.paystackCustomerId as string | undefined;
   const paystackPlanCode = (payment.metadata as any)?.paystackPlanCode as string | undefined;
   await syncPaystackSubscriptionDetails(subscription.id, paystackCustomerId, paystackPlanCode);
+
+  await notifyBilling(organizationId, payment.userId, `Payment received: ${nairaText(payment.amount, payment.currency)} for “Up to ${Number(userCount).toLocaleString('en-NG')} users”, ${billingPeriod}. The invoice is on your Subscription page.`);
 }
 
 async function syncPaystackSubscriptionDetails(
