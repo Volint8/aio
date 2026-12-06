@@ -201,15 +201,23 @@ function TeamFormModal({ people, team, onClose, onSaved }: {
   const { org, toast, refreshOrg } = useStaff();
   const staff = people.filter((p) => p.role !== 'ADMIN').sort((a, b) => a.name.localeCompare(b.name));
   const start: TeamSummary | null = team ? teamsOf([team])[0] : null;
+  // A saved lead whose role was changed away from Team lead can't lead the team any more. They stay in it as a member.
+  const formerLead = start?.leadId && !staff.some((p) => p.id === start.leadId && p.role === 'TEAM_LEAD')
+    ? people.find((p) => p.id === start.leadId) || null
+    : null;
   const [name, setName] = useState(team?.name || '');
-  const [lead, setLead] = useState(team?.leadUserId || '');
-  const [members, setMembers] = useState<string[]>(start ? start.peopleIds.filter((id) => id !== start.leadId) : []);
+  const [lead, setLead] = useState(formerLead ? '' : start?.leadId || '');
+  const [members, setMembers] = useState<string[]>(
+    start ? start.peopleIds.filter((id) => id !== start.leadId || Boolean(formerLead && formerLead.role !== 'ADMIN')) : [],
+  );
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   const toggle = (id: string) => setMembers((m) => (m.includes(id) ? m.filter((x) => x !== id) : [...m, id]));
+  // Tapping the chosen lead again leaves the team without a lead.
   const pickLead = (id: string) => {
+    if (lead === id) { setLead(''); setError(''); return; }
     setLead(id);
     setMembers((m) => m.filter((x) => x !== id));
     setError('');
@@ -217,16 +225,16 @@ function TeamFormModal({ people, team, onClose, onSaved }: {
 
   const save = async () => {
     if (!name.trim()) return setError('Give the team a name.');
-    if (!lead) return setError('Choose a team lead.');
     if (!org || busy) return;
     setBusy(true);
     setError('');
-    const input = { name: name.trim(), leadUserId: lead, memberUserIds: members };
+    const input = { name: name.trim(), leadUserId: lead || undefined, memberUserIds: members };
     try {
       if (team) await updateTeam(org.id, team.id, input);
       const created = team ? null : await createTeam(org.id, input);
       await refreshOrg();
-      toast(team ? 'Team saved.' : `${input.name} created. ${people.find((p) => p.id === lead)?.first || 'The lead'} can now verify the team’s work.`);
+      const leadFirst = people.find((p) => p.id === lead)?.first;
+      toast(team ? 'Team saved.' : leadFirst ? `${input.name} created. ${leadFirst} can now verify the team’s work.` : `${input.name} created. You verify its work until it has a lead.`);
       onSaved(team ? team.id : (created?.data?.id as string | undefined) || null);
       onClose();
     } catch (err) {
@@ -266,16 +274,21 @@ function TeamFormModal({ people, team, onClose, onSaved }: {
         <input id="team-name" className="sa-input" value={name} onChange={(e) => { setName(e.target.value); setError(''); }} placeholder="e.g. Finance" />
       </div>
       <div>
-        <p className="sa-label" id="team-lead">Team lead *</p>
+        <p className="sa-label" id="team-lead">Team lead</p>
         <div className="sa-chip-row" role="radiogroup" aria-labelledby="team-lead">
           {staff.filter((p) => p.role === 'TEAM_LEAD').map((p) => (
             <button key={p.id} type="button" role="radio" aria-checked={lead === p.id} className="sa-chip" onClick={() => pickLead(p.id)}>{p.name}</button>
           ))}
         </div>
+        {formerLead && (
+          <p className="sa-hint" role="status" style={{ marginTop: 6, color: 'var(--danger)' }}>
+            {formerLead.name} led this team but no longer has the Team lead role, so they’re listed as a member now. Choose a new lead, or save without one.
+          </p>
+        )}
         <p className="sa-hint" style={{ marginTop: 6 }}>
           {staff.some((p) => p.role === 'TEAM_LEAD')
             ? 'The lead verifies the team’s work and sets their OKRs. You verify the lead’s own work. Only people with the Team lead role are listed; change roles in People.'
-            : 'Nobody has the Team lead role yet. Give someone that role in People first.'}
+            : 'Nobody has the Team lead role yet. Give someone that role in People, or save the team without a lead and you verify its work.'}
         </p>
       </div>
       <div>

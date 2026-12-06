@@ -114,8 +114,8 @@ export const signOffAppraisal = (orgId: string, input: {
   metrics: Array<{ label: string; value: string }>; verifiedTasks: number; okrProgress: number | null;
 }) => api.post(`/orgs/${orgId}/appraisals/sign-off`, input);
 
-export const createTeam = (orgId: string, input: { name: string; leadUserId: string; memberUserIds: string[] }) => api.post(`/orgs/${orgId}/teams`, input);
-export const updateTeam = (orgId: string, teamId: string, input: { name: string; leadUserId: string; memberUserIds: string[] }) =>
+export const createTeam = (orgId: string, input: { name: string; leadUserId?: string; memberUserIds: string[] }) => api.post(`/orgs/${orgId}/teams`, input);
+export const updateTeam = (orgId: string, teamId: string, input: { name: string; leadUserId?: string; memberUserIds: string[] }) =>
   api.patch(`/orgs/${orgId}/teams/${teamId}`, input);
 export const deleteTeam = (orgId: string, teamId: string) => api.delete(`/orgs/${orgId}/teams/${teamId}`);
 

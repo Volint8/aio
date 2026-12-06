@@ -86,7 +86,7 @@ const validateTeamParticipants = async (tx: any, organizationId: string, leadUse
 
   const leadMembership = memberships.find((m: any) => m.userId === leadUserId);
   if (!leadMembership || leadMembership.role !== 'TEAM_LEAD') {
-    throw new Error('Team lead must have TEAM_LEAD role in this organization');
+    throw new Error('The person chosen as team lead doesn’t have the Team lead role. Give them that role in People, choose another lead, or save the team without a lead.');
   }
 
   const hasAdmin = memberships.some((m: any) => m.role === 'ADMIN');

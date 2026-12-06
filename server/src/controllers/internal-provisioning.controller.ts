@@ -327,6 +327,8 @@ export const syncProvisioningUser = async (req: Request, res: Response) => {
                             role: 'ADMIN',
                         },
                     });
+                    // Admins don't lead teams: a lead made admin leaves those teams without a lead.
+                    await tx.team.updateMany({ where: { organizationId: targetOrgId, leadUserId: toolUserId }, data: { leadUserId: null } });
                     return;
                 }
 
@@ -363,6 +365,7 @@ export const syncProvisioningUser = async (req: Request, res: Response) => {
                 select: { role: true },
             });
 
+            const nextRole = existing ? syncedOrgRole(existing.role, role, req.body.roleChosenInSuite === true) : mapRoleToOrgRole(role);
             await tx.organizationMember.upsert({
                 where: {
                     userId_organizationId: {
@@ -371,14 +374,19 @@ export const syncProvisioningUser = async (req: Request, res: Response) => {
                     },
                 },
                 update: {
-                    role: syncedOrgRole(existing?.role, role, req.body.roleChosenInSuite === true),
+                    role: nextRole,
                 },
                 create: {
                     userId: toolUserId,
                     organizationId: org.id,
-                    role: mapRoleToOrgRole(role),
+                    role: nextRole,
                 },
             });
+            // Only a team lead can lead a team. Someone the Suite sets back to member stops leading
+            // their teams, or those teams could never be saved again.
+            if (nextRole !== 'TEAM_LEAD') {
+                await tx.team.updateMany({ where: { organizationId: org.id, leadUserId: toolUserId }, data: { leadUserId: null } });
+            }
         });
 
         return res.status(200).json({ success: true, data: { synced: true } });
