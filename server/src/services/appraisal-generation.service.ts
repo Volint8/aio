@@ -1,5 +1,6 @@
 import OpenAI from 'openai';
 import PDFDocument from 'pdfkit';
+import { badgeScore, CONTENTS_ROWS_PER_PAGE, contentsPageCount, inNameOrder, reportSubjectName } from './appraisalPdf.logic';
 import archiver from 'archiver';
 import { PrismaClient } from '@prisma/client';
 import {
@@ -949,7 +950,7 @@ const formatDisplayDate = (value?: string | Date | null) => {
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return 'No data recorded';
   return date
-    .toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+    .toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' })
     .replace(/ /g, ' ');
 };
 
@@ -992,6 +993,61 @@ const drawStaffPageFrame = (doc: PDFKit.PDFDocument, pageNumber: number) =>
 
 const drawTeamPageFrame = (doc: PDFKit.PDFDocument, pageNumber: number) =>
   drawTemplatePageFrame(doc, pageNumber, 'Apraizal | Confidential | Team Appraisal');
+
+/** The ring in the report's header: a small SCORE label over the number, both inside the circle. */
+const drawScoreBadge = (doc: PDFKit.PDFDocument, score: unknown) => {
+  const cx = doc.page.width - 80;
+  doc.circle(cx, 97, 30).lineWidth(12).strokeColor('#E14B2A').stroke();
+  doc.fillColor('#E14B2A').font('Helvetica-Bold').fontSize(7).text('SCORE', cx - 22, 85, { width: 44, align: 'center', characterSpacing: 0.5 });
+  doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(13).text(badgeScore(score), cx - 22, 95, { width: 44, align: 'center' });
+};
+
+/**
+ * The first page(s) of a PDF with several people: who is in it, their score, and the page their report starts on.
+ * Drawn after the reports, onto pages kept free at the front, once the page numbers are known.
+ */
+const drawContentsPages = (
+  doc: PDFKit.PDFDocument,
+  rows: Array<{ name: string; team: string; score: unknown; page: number }>,
+  info: { purposes: string; period: string; generated: string },
+) => {
+  const pages = contentsPageCount(rows.length);
+  const width = doc.page.width;
+  const contentWidth = width - 104;
+  for (let p = 0; p < pages; p += 1) {
+    doc.switchToPage(p);
+    drawStaffPageFrame(doc, p + 1);
+    doc.save();
+    doc.rect(52, 54, contentWidth, 86).fill('#151A23');
+    doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(24).text('Detailed report', 82, 80, { lineBreak: false });
+    doc.font('Helvetica').fontSize(12).fillColor('#C9CED6')
+      .text(`${rows.length} people${pages > 1 ? ` · contents ${p + 1} of ${pages}` : ''}`, 82, 112, { lineBreak: false });
+    doc.rect(52, 140, contentWidth, 34).fill('#EEF0EC');
+    doc.fillColor('#151A23').font('Helvetica').fontSize(9)
+      .text(`Purpose: ${info.purposes}   ·   Period: ${info.period}`, 70, 151, { width: contentWidth - 220, lineBreak: false, ellipsis: true });
+    doc.text(`Generated: ${info.generated}`, width - 260, 151, { width: 180, align: 'right' });
+
+    const top = 196;
+    doc.rect(52, top, contentWidth, 26).fill('#151A23');
+    const cols = { name: 64, team: 290, score: 430, page: width - 110 };
+    doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(8);
+    doc.text('NAME', cols.name, top + 9);
+    doc.text('TEAM', cols.team, top + 9);
+    doc.text('SCORE', cols.score, top + 9);
+    doc.text('PAGE', cols.page, top + 9, { width: 46, align: 'right' });
+
+    rows.slice(p * CONTENTS_ROWS_PER_PAGE, (p + 1) * CONTENTS_ROWS_PER_PAGE).forEach((row, i) => {
+      const y = top + 26 + i * 22;
+      if (i % 2 === 1) doc.rect(52, y, contentWidth, 22).fill('#F6F7F4');
+      doc.fillColor('#151A23').font('Helvetica-Bold').fontSize(9).text(row.name, cols.name, y + 7, { width: 216, lineBreak: false, ellipsis: true });
+      doc.font('Helvetica').fillColor('#5F6876').text(row.team, cols.team, y + 7, { width: 130, lineBreak: false, ellipsis: true });
+      const score = badgeScore(row.score);
+      doc.text(score === '—' ? '—' : `${score} / 100`, cols.score, y + 7, { lineBreak: false });
+      doc.fillColor('#151A23').text(String(row.page), cols.page, y + 7, { width: 46, align: 'right' });
+    });
+    doc.restore();
+  }
+};
 
 const drawSectionBar = (doc: PDFKit.PDFDocument, y: number, title: string) => {
   doc.save();
@@ -1140,14 +1196,7 @@ const drawStaffReportToPdf = (doc: PDFKit.PDFDocument, report: any, isFirst: boo
   doc.rect(52, 54, contentWidth, 86).fill('#151A23');
   doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(24).text('Staff Impact', 82, 92);
   doc.font('Helvetica').fontSize(24).text('Appraisal Report', 232, 92);
-  doc.circle(pageWidth - 80, 100, 30).lineWidth(14).strokeColor('#E14B2A').stroke();
-  doc.fillColor('#E14B2A').font('Helvetica-Bold').fontSize(14).text('SCORE', pageWidth - 104, 86, { width: 48, align: 'center' });
-  doc.font('Helvetica').fontSize(9).text(
-    `${formatMetricNumber(scoreBreakdown.performanceScore || report.okrImpactScore || 'No data recorded')}`,
-    pageWidth - 104,
-    108,
-    { width: 48, align: 'center' }
-  );
+  drawScoreBadge(doc, scoreBreakdown.performanceScore ?? report.okrImpactScore);
   doc.rect(52, 140, contentWidth, 34).fill('#EEF0EC');
   doc.fillColor('#151A23').font('Helvetica').fontSize(9).text(
     `Purpose: ${header.purpose || 'Performance Review'}`,
@@ -1203,7 +1252,8 @@ const drawStaffReportToPdf = (doc: PDFKit.PDFDocument, report: any, isFirst: boo
   doc.text('The AI populates these rows from verified OKR data only.', 64, 546, { width: contentWidth - 24 });
 
   const startX = 52;
-  const columns = [232, 84, 66, 66, 104];
+  // Fits the page's content width (595 - 2 × 52 = 491).
+  const columns = [192, 72, 58, 64, 105];
   const columnLabels = ['OBJECTIVE / KEY RESULT', 'OWNER', 'TARGET', 'ACHIEVED', 'STATUS'];
   let y = 572;
   doc.save();
@@ -1379,14 +1429,7 @@ const drawTeamReportToPdf = (doc: PDFKit.PDFDocument, report: any, isFirst: bool
   doc.fillColor('#FFFFFF').font('Helvetica').fontSize(24).text('Team ', 82, 92);
   doc.font('Helvetica-Bold').text('Impact', 137, 92);
   doc.font('Helvetica').text(' Appraisal Report', 222, 92);
-  doc.circle(pageWidth - 80, 100, 30).lineWidth(14).strokeColor('#E14B2A').stroke();
-  doc.fillColor('#E14B2A').font('Helvetica-Bold').fontSize(14).text('SCORE', pageWidth - 104, 86, { width: 48, align: 'center' });
-  doc.font('Helvetica').fontSize(9).text(
-    `${formatMetricNumber(scoreBreakdown.performanceScore || report.okrImpactScore || 'No data recorded')}`,
-    pageWidth - 104,
-    108,
-    { width: 48, align: 'center' }
-  );
+  drawScoreBadge(doc, scoreBreakdown.performanceScore ?? report.okrImpactScore);
   doc.rect(52, 140, contentWidth, 40).fill('#EEF0EC');
   doc.fillColor('#151A23').font('Helvetica').fontSize(9).text(
     `Purpose: ${header.purpose || 'Performance Review'}`,
@@ -1440,8 +1483,9 @@ const drawTeamReportToPdf = (doc: PDFKit.PDFDocument, report: any, isFirst: bool
   );
 
   const startX = 52;
-  const columns = [148, 70, 58, 50, 58, 126];
-  const labels = ['OBJECTIVE / KEY RESULT', 'OWNER\n(Team /\nMember)', 'TARGET', 'ACHIEVE\nD', 'STATUS', 'ASSESSMENT'];
+  // Fits the page's content width (595 - 2 × 52 = 491).
+  const columns = [138, 68, 54, 60, 54, 117];
+  const labels = ['OBJECTIVE / KEY RESULT', 'OWNER\n(Team /\nMember)', 'TARGET', 'ACHIEVED', 'STATUS', 'ASSESSMENT'];
   let y = 584;
 
   const drawHeaderRow = (headerY: number) => {
@@ -1604,23 +1648,50 @@ const writeGenericReportToPdf = (doc: PDFKit.PDFDocument, report: any, isFirst: 
   doc.fillColor('#111827');
 };
 
-const renderReportsPdf = async (reports: any[]) => new Promise<Buffer>((resolve, reject) => {
+type BatchInfo = { purposes: unknown; periodStart: Date; periodEnd: Date; createdAt: Date };
+
+/**
+ * One PDF of the given reports. With more than one, they follow in name order (as the reports page lists them)
+ * behind a contents page saying who is in it and where each report starts.
+ */
+export const renderReportsPdf = async (reports: any[], batch?: BatchInfo) => new Promise<Buffer>((resolve, reject) => {
   const doc = new PDFDocument({ margin: 48, size: 'A4', bufferPages: true });
   const chunks: Buffer[] = [];
   doc.on('data', (chunk) => chunks.push(Buffer.from(chunk)));
   doc.on('end', () => resolve(Buffer.concat(chunks)));
   doc.on('error', reject);
-  reports.forEach((report, index) => {
-    if (report.subjectType === 'INDIVIDUAL') {
-      drawStaffReportToPdf(doc, report, index === 0);
-      return;
-    }
-    if (report.subjectType === 'TEAM') {
-      drawTeamReportToPdf(doc, report, index === 0);
-      return;
-    }
-    writeGenericReportToPdf(doc, report, index === 0);
+
+  const combined = reports.length > 1;
+  const ordered = combined ? inNameOrder(reports) : reports;
+  if (combined) {
+    // The first page exists already; keep the rest of the contents pages free too.
+    for (let p = 1; p < contentsPageCount(ordered.length); p += 1) doc.addPage();
+  }
+
+  const rows: Array<{ name: string; team: string; score: unknown; page: number }> = [];
+  ordered.forEach((report, index) => {
+    const isFirst = !combined && index === 0;
+    const page = doc.bufferedPageRange().count + (isFirst ? 0 : 1);
+    if (report.subjectType === 'INDIVIDUAL') drawStaffReportToPdf(doc, report, isFirst);
+    else if (report.subjectType === 'TEAM') drawTeamReportToPdf(doc, report, isFirst);
+    else writeGenericReportToPdf(doc, report, isFirst);
+    const sections = (report.reportSections || {}) as ReportSections;
+    rows.push({
+      name: reportSubjectName(report),
+      team: sections.header?.team || report.subjectUser?.team?.name || '—',
+      score: (report.scoreBreakdown as Record<string, unknown> | null)?.performanceScore ?? report.okrImpactScore,
+      page,
+    });
   });
+
+  if (combined) {
+    const purposes = Array.isArray(batch?.purposes) ? (batch!.purposes as unknown[]).map(String).join(', ') : '';
+    drawContentsPages(doc, rows, {
+      purposes: purposes || 'Performance Review',
+      period: batch ? `${formatDisplayDate(batch.periodStart)} – ${formatDisplayDate(batch.periodEnd)}` : '—',
+      generated: formatDisplayDate(batch?.createdAt ?? ordered[0]?.createdAt),
+    });
+  }
   doc.end();
 });
 
@@ -1642,7 +1713,7 @@ export const exportAppraisalBatchPdf = async (organizationId: string, batchId: s
   }
   return {
     filename: `appraisal_${batchId}.pdf`,
-    buffer: await renderReportsPdf(batch.appraisals)
+    buffer: await renderReportsPdf(batch.appraisals, batch)
   };
 };
 

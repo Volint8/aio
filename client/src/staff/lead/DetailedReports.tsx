@@ -117,13 +117,16 @@ export default function DetailedReports({ people, teams }: { people: Person[]; t
         {reports.failed && <p role="alert" className="sa-form-error">Reports didn’t load. <button type="button" className="sa-link" onClick={reports.reload}>Try again</button></p>}
         {batches.map((group) => {
           const first = group[0];
-          const names = group.map((r) => r.subjectName || r.subjectUser?.name || r.subjectUser?.email || 'Organisation');
+          // Alphabetical, the order the PDF follows.
+          const names = group
+            .map((r) => r.subjectName || r.subjectUser?.name || r.subjectUser?.email || 'Organisation')
+            .sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }));
           return (
             <div key={first.batchId} className="sa-list-row">
               <div className="sa-grow">
                 <p style={{ margin: 0, fontWeight: 600 }}>{names.slice(0, 3).join(', ')}{names.length > 3 ? ` and ${names.length - 3} more` : ''}</p>
                 <p className="sa-hint" style={{ margin: '2px 0 0' }}>
-                  {[(first.purposes || []).join(', '), first.periodStart && first.periodEnd ? `${dateLabel(first.periodStart.slice(0, 10))} – ${fullDate(first.periodEnd)}` : first.cycle, `made ${fullDate(first.createdAt)}`]
+                  {[names.length > 1 ? `${names.length} ${first.subjectType === 'TEAM' ? 'teams' : 'people'}` : '', (first.purposes || []).join(', '), first.periodStart && first.periodEnd ? `${dateLabel(first.periodStart.slice(0, 10))} – ${fullDate(first.periodEnd)}` : first.cycle, `made ${fullDate(first.createdAt)}`]
                     .filter(Boolean).join(' · ')}
                 </p>
                 {first.fallbackReason && <p className="sa-hint" style={{ margin: '2px 0 0' }}>Written without the assistant: {first.fallbackReason}</p>}
