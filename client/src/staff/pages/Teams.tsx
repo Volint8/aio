@@ -296,7 +296,7 @@ function TeamFormModal({ people, team, onClose, onSaved }: {
               </p>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button type="button" className="sa-btn is-sm is-danger" onClick={() => void remove()} disabled={busy}>Yes, delete</button>
-                <button type="button" className="sa-btn is-sm" onClick={() => setConfirming(false)} disabled={busy}>Keep it</button>
+                <button type="button" className="sa-btn is-sm" onClick={() => setConfirming(false)} disabled={busy}>Keep team</button>
               </div>
             </>
           ) : (
