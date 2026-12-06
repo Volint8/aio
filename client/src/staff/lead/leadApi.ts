@@ -62,7 +62,28 @@ export type SignedAppraisal = {
 };
 
 export const fetchOkrBoard = (orgId: string) => api.get<OkrBoard>(`/orgs/${orgId}/okr-board`).then((r) => r.data);
-export const fetchTeams = (orgId: string) => api.get<Team[]>(`/orgs/${orgId}/teams`).then((r) => (Array.isArray(r.data) ? r.data : []));
+type RawTeamMember = {
+  userId?: string | null; id?: string | null; name?: string | null; email?: string | null; role?: string | null;
+  organizationMember?: { userId: string; role: string; user: TeamPerson } | null;
+};
+type RawTeam = Omit<Team, 'leadUserId' | 'members'> & { leadUserId?: string | null; members?: RawTeamMember[] | null };
+
+/**
+ * GET /orgs/:id/teams sends each member flat ({ userId, name, email, role }) and the lead only as leadUser.
+ * This gives the screens one shape, so a team with members can't break them.
+ */
+export function teamFromApi(raw: RawTeam): Team {
+  const members = (raw.members || []).flatMap((m) => {
+    if (m.organizationMember?.userId) return [{ organizationMember: m.organizationMember }];
+    const userId = m.userId || m.id;
+    if (!userId) return [];
+    return [{ organizationMember: { userId, role: m.role || 'MEMBER', user: { id: userId, name: m.name ?? null, email: m.email || '' } } }];
+  });
+  return { ...raw, leadUserId: raw.leadUserId ?? raw.leadUser?.id ?? null, leadUser: raw.leadUser ?? null, members };
+}
+
+export const fetchTeams = (orgId: string) =>
+  api.get<RawTeam[]>(`/orgs/${orgId}/teams`).then((r) => (Array.isArray(r.data) ? r.data.map(teamFromApi) : []));
 export const fetchReviewStatus = (orgId: string, cycle: string) =>
   api.get<ReviewState[]>(`/orgs/${orgId}/review-status`, { params: { cycle } }).then((r) => (Array.isArray(r.data) ? r.data : []));
 export const fetchSignedAppraisals = (orgId: string) =>
