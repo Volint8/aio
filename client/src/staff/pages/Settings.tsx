@@ -27,7 +27,7 @@ const allZones = (): string[] => {
   }
 };
 
-/** Account Settings: profile (from Volint Suite), password, and notifications. An admin also manages the organisation here. */
+/** Account Settings: profile (from Volint Suite), password, and notifications. An admin gets the organisation instead of a profile. */
 export default function Settings() {
   const { user, logout } = useAuth();
   const { org, role } = useStaff();
@@ -59,6 +59,8 @@ export default function Settings() {
       </p>
       {role === 'admin' && <AdminSettings />}
       <div className="sa-settings-cols" style={role === 'admin' ? { marginTop: 18 } : undefined}>
+        {/* Admins manage the organisation here, not a profile of their own. */}
+        {role !== 'admin' && (
         <section className="sa-card sa-pad" aria-labelledby="profile-h">
           <div className="sa-head-row" style={{ alignItems: 'center', marginBottom: 14 }}>
             <h2 id="profile-h" className="sa-serif" style={{ fontSize: 19 }}>Profile</h2>
@@ -67,7 +69,7 @@ export default function Settings() {
           <dl className="sa-profile">
             <div><dt>NAME</dt><dd>{user?.name || user?.email}</dd></div>
             <div><dt>JOB TITLE</dt><dd>{jobTitle || 'Not set'}</dd></div>
-            <div><dt>APRAIZAL ROLE</dt><dd>{role === 'admin' ? 'Admin' : role === 'lead' ? 'Team lead' : 'Team member'}</dd></div>
+            <div><dt>APRAIZAL ROLE</dt><dd>{role === 'lead' ? 'Team lead' : 'Team member'}</dd></div>
             <div><dt>TEAM</dt><dd>{teams.length ? `${teams.join(', ')}${role === 'lead' ? ' · you lead this team' : leadNames.length ? ` · team lead ${leadNames.join(', ')}` : ''}` : 'No team'}</dd></div>
           </dl>
           <p className="sa-hint" style={{ marginTop: 10 }}>These can't be edited here. Your admin manages them in Apraizal or Volint Suite.</p>
@@ -77,6 +79,7 @@ export default function Settings() {
             </a>
           )}
         </section>
+        )}
         <PasswordSection />
       </div>
       <NotificationsSection />
