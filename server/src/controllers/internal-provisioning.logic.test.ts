@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mapRoleToOrgRole, nextPrimaryTeam, parseDepartment, syncedOrgRole } from './internal-provisioning.logic';
+import { mapRoleToOrgRole, nextPrimaryTeam, parseDepartment, suiteProfile, syncedOrgRole } from './internal-provisioning.logic';
 
 test('mapRoleToOrgRole: admin, team lead, and member for anything else', () => {
   assert.equal(mapRoleToOrgRole(' Admin '), 'ADMIN');
@@ -43,4 +43,16 @@ test('nextPrimaryTeam: follows the department unless an admin chose another team
   assert.equal(nextPrimaryTeam('growth', 'growth', 'sales'), 'sales');
   assert.equal(nextPrimaryTeam('growth', 'growth', null), null);
   assert.equal(nextPrimaryTeam('design', 'growth', 'sales'), 'design');
+});
+
+test('suiteProfile: takes what the Suite sent and leaves out the rest', () => {
+  assert.deepEqual(suiteProfile({}), {});
+  assert.deepEqual(suiteProfile({ firstName: ' Joy ', lastName: ' Udoh ' }), { name: 'Joy Udoh' });
+  assert.deepEqual(suiteProfile({ firstName: 'Joy' }), { name: 'Joy' });
+  assert.deepEqual(suiteProfile({ lastName: 'Udoh' }), {});
+  assert.deepEqual(suiteProfile({ jobTitle: '  Product   Manager ' }), { jobTitle: 'Product Manager' });
+  assert.deepEqual(suiteProfile({ jobTitle: '' }), { jobTitle: null });
+  assert.deepEqual(suiteProfile({ jobTitle: null }), { jobTitle: null });
+  assert.deepEqual(suiteProfile({ email: ' Joy@Volint.COM ' }), { email: 'joy@volint.com' });
+  assert.deepEqual(suiteProfile({ email: 'not-an-email' }), {});
 });

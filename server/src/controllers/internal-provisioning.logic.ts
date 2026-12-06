@@ -34,3 +34,22 @@ export const parseDepartment = (value: unknown): string | null | undefined => {
 /** The primary team after the Suite moves someone from one department team to another (or out of all of them). */
 export const nextPrimaryTeam = (primaryTeamId: string | null, oldSuiteTeamId: string | null, newSuiteTeamId: string | null) =>
   primaryTeamId === null || primaryTeamId === oldSuiteTeamId ? newSuiteTeamId : primaryTeamId;
+
+export type SuiteProfile = { name?: string; jobTitle?: string | null; email?: string };
+
+/**
+ * The profile details the Suite sent with a sync. Anything it didn't send is left out, so it stays as it is here.
+ * A blank job title clears it; a malformed email is ignored rather than failing the whole sync.
+ */
+export const suiteProfile = (body: Record<string, unknown>): SuiteProfile => {
+  const text = (value: unknown) => (typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : undefined);
+  const out: SuiteProfile = {};
+  const first = text(body.firstName);
+  const last = text(body.lastName);
+  if (first) out.name = `${first} ${last || ''}`.trim().slice(0, 200);
+  if (body.jobTitle === null) out.jobTitle = null;
+  else if (typeof body.jobTitle === 'string') out.jobTitle = text(body.jobTitle)?.slice(0, 120) || null;
+  const email = text(body.email)?.toLowerCase();
+  if (email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) out.email = email;
+  return out;
+};

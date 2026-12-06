@@ -4,7 +4,7 @@ import bcrypt from 'bcryptjs';
 import { makeUniqueOrgName, makeUniqueSlug, normalizeOrgName } from '../utils/org.utils';
 import { otpExpiryDate, randomOtp } from '../utils/auth.utils';
 import { sendProvisioningOnboardingEmail } from '../services/email.service';
-import { mapRoleToOrgRole, nextPrimaryTeam, parseDepartment, syncedOrgRole } from './internal-provisioning.logic';
+import { mapRoleToOrgRole, nextPrimaryTeam, parseDepartment, suiteProfile, syncedOrgRole } from './internal-provisioning.logic';
 
 const prisma: PrismaClient = (global as any).prisma || new PrismaClient();
 
@@ -220,6 +220,7 @@ export const createProvisioningUser = async (req: Request, res: Response) => {
         const toolOrganizationId = parseOptionalOrgId(req.body.toolOrganizationId);
         const organizationName = parseRequiredString(req.body.organizationName, 'organizationName');
         const department = parseDepartment(req.body.department);
+        const { jobTitle } = suiteProfile(req.body);
         const onboardingOtp = randomOtp();
         const onboardingOtpExpiresAt = otpExpiryDate();
 
@@ -248,6 +249,7 @@ export const createProvisioningUser = async (req: Request, res: Response) => {
                     email,
                     passwordHash,
                     name: fullName,
+                    jobTitle: jobTitle ?? undefined,
                     role: 'USER',
                     isVerified: true,
                     signupSource: 'SYSTEM',
@@ -332,10 +334,22 @@ export const syncProvisioningUser = async (req: Request, res: Response) => {
         const toolOrganizationId = parseOptionalOrgId(req.body.toolOrganizationId);
         const organizationName = parseRequiredString(req.body.organizationName, 'organizationName');
         const department = parseDepartment(req.body.department);
+        const profile = suiteProfile(req.body);
 
         const user = await prisma.user.findUnique({ where: { id: toolUserId } });
         if (!user) {
             return res.status(404).json({ success: false, message: 'User not found' });
+        }
+
+        // A new email from the Suite, unless another account here already has it.
+        let newEmail: string | undefined;
+        if (profile.email && profile.email !== user.email.toLowerCase()) {
+            const taken = await prisma.user.findFirst({
+                where: { email: { equals: profile.email, mode: 'insensitive' }, id: { not: toolUserId } },
+                select: { id: true },
+            });
+            if (taken) console.warn(`[Provisioning] Email from the Suite is used by another account; kept the old one for ${toolUserId}.`);
+            else newEmail = profile.email;
         }
 
         if (role !== 'admin' && !toolOrganizationId) {
@@ -349,6 +363,10 @@ export const syncProvisioningUser = async (req: Request, res: Response) => {
                     deletedAt: null,
                     isVerified: true,
                     initialRole: role === 'admin' ? 'ADMIN' : 'MEMBER',
+                    // Name, job title and email come from the Suite.
+                    ...(profile.name ? { name: profile.name } : {}),
+                    ...(profile.jobTitle !== undefined ? { jobTitle: profile.jobTitle } : {}),
+                    ...(newEmail ? { email: newEmail } : {}),
                 },
             });
 
