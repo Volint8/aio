@@ -6,7 +6,7 @@ Website: https://www.apraizal.net/
 Organization: Volint
 Organization website: https://www.volintpas.com/
 Product: Apraizal
-Support: Hello@apraizal.com
+Support: hello@apraizal.net
 
 ## What Apraizal Does
 

@@ -6,7 +6,7 @@ import { dateLabel } from '../week';
 import { personLine, reviewWordOf, verifyQueue, waitText } from '../lead/leadModel';
 import { useLeadData } from '../lead/useLeadData';
 import VerifyComposer, { type ComposeKind } from '../lead/VerifyComposer';
-
+const PAGE_SIZE = 5;
 /**
  * My Team (a lead) or Team leads (an admin): work waiting to be verified, oldest first, then the people you look after.
  */
@@ -15,6 +15,25 @@ export default function MyTeam() {
   const [compose, setCompose] = useState<{ id: string; kind: ComposeKind } | null>(null);
   const admin = role === 'admin';
   const queue = verifyQueue(tasks, people, me, role);
+
+  const [page, setPage] = useState(0);
+
+const pages = Math.max(
+    1,
+    Math.ceil(queue.length / PAGE_SIZE)
+);
+
+const current = Math.min(page, pages - 1);
+
+const shown = queue.slice(
+    current * PAGE_SIZE,
+    (current + 1) * PAGE_SIZE
+);
+
+const changePage = (nextPage: number) => {
+    setCompose(null);
+    setPage(nextPage);
+};
 
   if (role === 'member') return <Navigate to="/home" replace />;
   return (
@@ -31,7 +50,7 @@ export default function MyTeam() {
       </h2>
       <p className="sa-hint" style={{ marginTop: 4 }}>Verify it if it’s done. Return it with a comment if something needs changing. Oldest first.</p>
 
-      {queue.map((t) => {
+      {shown.map((t) => {
         const owner = people.find((p) => p.id === t.assigneeId);
         const first = owner?.first || 'They';
         const wait = waitText(t, today);
@@ -84,6 +103,49 @@ export default function MyTeam() {
           <p className="sa-hint" style={{ marginTop: 4 }}>Nothing is waiting for you. You’ll be notified when someone submits work.</p>
         </div>
       )}
+
+      {pages > 1 && (
+    <nav className="sa-pager" aria-label="Verification task pages">
+        <span className="sa-hint">
+            Showing {current * PAGE_SIZE + 1}–
+            {Math.min(queue.length, (current + 1) * PAGE_SIZE)}
+            {' '}of {queue.length} tasks
+        </span>
+
+        <div className="sa-pager-btns">
+            <button
+                type="button"
+                className="sa-btn is-sm"
+                disabled={current === 0}
+                onClick={() => changePage(current - 1)}
+            >
+                Previous
+            </button>
+
+            {Array.from({ length: pages }, (_, i) => (
+                <button
+                    key={i}
+                    type="button"
+                    className={`sa-btn is-sm${i === current ? ' is-dark' : ''}`}
+                    aria-current={i === current ? 'page' : undefined}
+                    aria-label={`Page ${i + 1}`}
+                    onClick={() => changePage(i)}
+                >
+                    {i + 1}
+                </button>
+            ))}
+
+            <button
+                type="button"
+                className="sa-btn is-sm"
+                disabled={current >= pages - 1}
+                onClick={() => changePage(current + 1)}
+            >
+                Next
+            </button>
+        </div>
+    </nav>
+)}
 
       <h2 className="sa-serif" style={{ fontSize: 20, marginTop: 30 }}>{admin ? 'Your team leads' : 'People'}</h2>
       <p className="sa-hint" style={{ marginTop: 4 }}>

@@ -167,7 +167,7 @@ const OTPPage = () => {
           </p>
           <p style={{ marginTop: "12px", fontSize: "0.9em" }}>
             Need help?{" "}
-            <a href="mailto:Hello@apraizal.com" className="link-button">
+            <a href="mailto:hello@apraizal.net" className="link-button">
               Contact Support
             </a>
           </p>

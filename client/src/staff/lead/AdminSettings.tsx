@@ -32,8 +32,8 @@ export default function AdminSettings() {
           <section className="sa-card sa-pad">
             <h2 className="sa-serif" style={{ margin: '0 0 6px', fontSize: 19 }}>Help</h2>
             <p className="sa-hint" style={{ margin: '0 0 10px' }}>Questions about Apraizal? The support team usually replies within a working day.</p>
-            <p style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>hello@apraizal.com</p>
-            <a href="mailto:hello@apraizal.com" className="sa-btn is-sm is-dark" style={{ marginTop: 12 }}>Email support</a>
+            <p style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>hello@apraizal.net</p>
+            <a href="mailto:hello@apraizal.net" className="sa-btn is-sm is-dark" style={{ marginTop: 12 }}>Email support</a>
           </section>
         </div>
       </div>

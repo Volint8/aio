@@ -169,8 +169,20 @@ export const sendAlert = async (req: Request, res: Response) => {
         </div>
       `;
 
-      await Promise.all(adminRecipients.map((admin) => sendEmail(admin.user.email, subject, html)));
+      const emailResults = await Promise.allSettled(
+    adminRecipients.map((admin) =>
+        sendEmail(admin.user.email, subject, html)
+    )
+);
 
+emailResults.forEach((result) => {
+    if (result.status === 'rejected') {
+        console.warn(
+            'Admin alert email delivery failed:',
+            result.reason
+        );
+    }
+});
       return res.status(201).json({
         message: 'Alert sent successfully',
         count: notifications.length,
@@ -243,8 +255,20 @@ export const sendAlert = async (req: Request, res: Response) => {
       </div>
     `;
 
-    await Promise.all(recipientEmails.map(email => sendEmail(email, subject, html)));
+    const emailResults = await Promise.allSettled(
+    recipientEmails.map(email =>
+        sendEmail(email, subject, html)
+    )
+);
 
+emailResults.forEach((result) => {
+    if (result.status === 'rejected') {
+        console.warn(
+            'Alert email delivery failed:',
+            result.reason
+        );
+    }
+});
     return res.status(201).json(notification);
   } catch (error) {
     console.error('Send alert error:', error);
