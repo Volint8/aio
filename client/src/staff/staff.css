@@ -523,3 +523,52 @@
 .sa-pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
 .sa-pager-btns { display: flex; gap: 6px; flex-wrap: wrap; }
 .sa-pager-btns .sa-btn { min-width: 40px; padding: 0 12px; }
+
+/* Alert recipient picker */
+
+.sa-alert-picker {
+    border: 1px solid var(--field);
+    border-radius: 8px;
+    padding: 10px;
+    background: var(--card);
+}
+
+.sa-alert-selected {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.sa-alert-options {
+    max-height: 200px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin-top: 8px;
+}
+
+.sa-alert-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.sa-alert-option:hover {
+    background: rgba(128, 128, 128, 0.08);
+}
+
+.sa-alert-option input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+}
+
+.sa-alert-option span {
+    overflow-wrap: anywhere;
+}
