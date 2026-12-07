@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import '../styles/LandingPage.css';
 
 const SIGNUP = '/login?mode=admin_signup';
-const DEMO = 'mailto:hello@apraizal.com?subject=Apraizal%20demo';
+const DEMO = 'mailto:hello@apraizal.net?subject=Apraizal%20demo';
 
 const NAV = [
   ['#product', 'Product'], ['#how', 'How it works'], ['#everyone', 'For staff'], ['#ai', 'AI reports'], ['#pricing', 'Pricing'], ['#faq', 'FAQ'],
@@ -151,7 +151,7 @@ export default function LandingPage() {
                 </div>
                 <p className="lp-muted" style={{ margin: '14px 0 0', fontSize: 12 }}>Requires manager review before any promotion decision.</p>
               </div>
-              <p className="lp-mono lp-caption">Sample report · mock data</p>
+              
             </div>
           </div>
         </section>
@@ -229,7 +229,7 @@ export default function LandingPage() {
                     </table>
                   </div>
                 </div>
-                <p className="lp-mono lp-caption">Staff view · mock data</p>
+                
               </div>
             </div>
           </div>
@@ -282,7 +282,7 @@ export default function LandingPage() {
                   </tbody>
                 </table>
               </div>
-              <p className="lp-mono lp-caption" style={{ marginTop: 12 }}>Admin view · mock data</p>
+              
             </div>
 
             <div className="lp-cards" style={{ marginTop: 48 }}>
@@ -321,7 +321,7 @@ export default function LandingPage() {
                     </div>
                   ))}
                 </div>
-                <p className="lp-mono lp-caption" style={{ marginTop: 12 }}>Admin view · mock data</p>
+                
               </div>
             </div>
           </div>
@@ -396,7 +396,7 @@ export default function LandingPage() {
           <div style={{ flex: '1 1 260px' }}>
             <Brand dark />
             <p style={{ margin: '10px 0 0', lineHeight: 1.6 }}>Apraizal is a Volint product.</p>
-            <p style={{ margin: '6px 0 0' }}><a href="mailto:hello@apraizal.com" className="is-light">hello@apraizal.com</a></p>
+            <p style={{ margin: '6px 0 0' }}><a href="mailto:hello@apraizal.net" className="is-light">hello@apraizal.net</a></p>
           </div>
           <div className="lp-footer-col">
             <p>Product</p>

@@ -65,14 +65,41 @@ export default function Tracker() {
   const stats = focusStats(own, today, admin ? 'team leads' : reviewer).map((s) => (admin && s.tab === 'mine' ? { ...s, tab: 'all' as const } : s));
 
   const alertChoices = (): AlertRequest[] => {
-    const people = peopleOf(org).filter((p) => p.id !== me && p.role !== 'ADMIN');
-    const teamless = people.filter((p) => !p.teamIds.length);
+    const people = peopleOf(org).filter(
+        (p) => p.id !== me && p.role !== 'ADMIN'
+    );
+
     return [
-      { toName: `Everyone in ${org?.name || 'your organisation'}`, targets: [...summaries.map((t) => ({ type: 'TEAM' as const, id: t.id })), ...teamless.map((p) => ({ type: 'INDIVIDUAL' as const, id: p.id }))] },
-      ...summaries.map((t) => ({ toName: `The ${t.name} team`, targets: [{ type: 'TEAM' as const, id: t.id }] })),
-      ...people.sort((a, b) => a.name.localeCompare(b.name)).map((p) => ({ toName: p.name, targets: [{ type: 'INDIVIDUAL' as const, id: p.id }] })),
+        {
+            toName: `Everyone in ${org?.name || 'your organisation'}`,
+            targets: people.map((p) => ({
+                type: 'INDIVIDUAL' as const,
+                id: p.id
+            }))
+        },
+        ...summaries.map((team) => ({
+            toName: `The ${team.name} team`,
+            targets: people
+                .filter((p) =>
+                    team.peopleIds.includes(p.id) ||
+                    p.teamIds.includes(team.id)
+                )
+                .map((p) => ({
+                    type: 'INDIVIDUAL' as const,
+                    id: p.id
+                }))
+        })),
+        ...people
+            .sort((a, b) => a.name.localeCompare(b.name))
+            .map((p) => ({
+                toName: p.name,
+                targets: [{
+                    type: 'INDIVIDUAL' as const,
+                    id: p.id
+                }]
+            }))
     ];
-  };
+};
 
   const rows = useMemo(
     () => tasks
