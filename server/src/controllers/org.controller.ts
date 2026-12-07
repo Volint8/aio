@@ -9,6 +9,7 @@ import {
   exportAppraisalBatchZip,
   generateAppraisalBatch,
   listAppraisalReports,
+  listUnfinishedBatches,
   previewAppraisalSetup
 } from '../services/appraisal-generation.service';
 import {
@@ -3302,6 +3303,22 @@ export const listAdvancedAppraisals = async (req: Request, res: Response) => {
     return res.json(reports);
   } catch (error) {
     console.error('List advanced appraisals error:', error);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+/** Detailed reports still being written, or that failed, so the reports page can show them. */
+export const listUnfinishedAppraisalBatches = async (req: Request, res: Response) => {
+  try {
+    const userId = (req as any).user.userId as string;
+    const organizationId = req.params.id as string;
+    const membership = await getMembership(userId, organizationId);
+    if (!membership) {
+      return res.status(403).json({ error: 'Access denied' });
+    }
+    return res.json(await listUnfinishedBatches(organizationId));
+  } catch (error) {
+    console.error('List unfinished appraisal batches error:', error);
     return res.status(500).json({ error: 'Internal server error' });
   }
 };

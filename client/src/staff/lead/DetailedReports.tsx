@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import api from '../../services/api';
 import Dialog from '../components/Dialog';
 import { useStaff } from '../staffContext';
@@ -44,6 +44,26 @@ type Scope = (typeof SCOPES)[number][0];
 const fetchReports = (orgId: string) =>
   api.get<Report[]>(`/orgs/${orgId}/appraisals`).then((r) => (Array.isArray(r.data) ? r.data.filter((a) => a.batchId) : []));
 const NO_REPORTS: Report[] = [];
+
+/** A report still being written in the background, or one that couldn't be written. */
+type Unfinished = {
+  id: string;
+  state: 'writing' | 'failed' | 'ready';
+  names: string[];
+  scope: string;
+  purposes: string[];
+  periodStart: string;
+  periodEnd: string;
+  createdAt: string;
+  written: number;
+  total: number;
+};
+const fetchUnfinished = (orgId: string) =>
+  api.get<Unfinished[]>(`/orgs/${orgId}/appraisal-batches/unfinished`).then((r) => (Array.isArray(r.data) ? r.data.filter((b) => b.state !== 'ready') : []));
+const NO_UNFINISHED: Unfinished[] = [];
+const POLL_MS = 5000;
+const byName = (a: string, b: string) => a.localeCompare(b, 'en', { sensitivity: 'base' });
+const namesLine = (names: string[]) => `${names.slice(0, 3).join(', ')}${names.length > 3 ? ` and ${names.length - 3} more` : ''}`;
 const fullDate = (iso: string) => `${dateLabel(iso.slice(0, 10))} ${iso.slice(0, 4)}`;
 
 /** Saves a file the API sends, using the signed-in session rather than a link with the token in it. */
@@ -64,7 +84,24 @@ async function download(path: string, fallbackName: string) {
 export default function DetailedReports({ people, teams }: { people: Person[]; teams: Team[] }) {
   const { org, toast } = useStaff();
   const reports = useLoad(fetchReports, org?.id, NO_REPORTS);
+  const unfinished = useLoad(fetchUnfinished, org?.id, NO_UNFINISHED);
   const [creating, setCreating] = useState(false);
+  const { reload: reloadReports } = reports;
+  const { reload: reloadUnfinished } = unfinished;
+
+  // While a report is being written, check every few seconds; once it's done, load the finished reports.
+  const writing = unfinished.data.some((b) => b.state === 'writing');
+  const wasWriting = useRef(false);
+  useEffect(() => {
+    if (!writing) {
+      if (wasWriting.current) reloadReports();
+      wasWriting.current = false;
+      return;
+    }
+    wasWriting.current = true;
+    const timer = setInterval(reloadUnfinished, POLL_MS);
+    return () => clearInterval(timer);
+  }, [writing, reloadReports, reloadUnfinished]);
   const [confirm, setConfirm] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -96,12 +133,31 @@ export default function DetailedReports({ people, teams }: { people: Person[]; t
     }
   };
 
-  // Group a batch's reports together: one row per batch, named after its subjects.
+  const removeUnfinished = async (b: Unfinished) => {
+    if (!org || busy) return;
+    setBusy(b.id);
+    try {
+      await api.delete(`/orgs/${org.id}/appraisals/${b.id}`);
+      toast('Report deleted.');
+      reloadUnfinished();
+      reloadReports();
+    } catch (err) {
+      toast(errorText(err, 'The report wasn’t deleted. Try again.'));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  // Group a batch's reports together: one row per batch, named after its subjects. Unfinished ones have their own row.
   const batches = useMemo(() => {
+    const skip = new Set(unfinished.data.map((b) => b.id));
     const map = new Map<string, Report[]>();
-    for (const r of reports.data) map.set(r.batchId as string, [...(map.get(r.batchId as string) || []), r]);
+    for (const r of reports.data) {
+      if (skip.has(r.batchId as string)) continue;
+      map.set(r.batchId as string, [...(map.get(r.batchId as string) || []), r]);
+    }
     return [...map.values()];
-  }, [reports.data]);
+  }, [reports.data, unfinished.data]);
 
   return (
     <section style={{ marginTop: 30 }}>
@@ -115,16 +171,39 @@ export default function DetailedReports({ people, teams }: { people: Person[]; t
       <div className="sa-card" style={{ marginTop: 12, padding: '4px 20px' }}>
         {!reports.loaded && <p className="sa-loading" role="status">Loading reports…</p>}
         {reports.failed && <p role="alert" className="sa-form-error">Reports didn’t load. <button type="button" className="sa-link" onClick={reports.reload}>Try again</button></p>}
+        {unfinished.data.map((b) => {
+          const names = [...b.names].sort(byName);
+          return (
+            <div key={b.id} className="sa-list-row">
+              <div className="sa-grow">
+                <p style={{ margin: 0, fontWeight: 600 }}>{namesLine(names)}</p>
+                <p className="sa-hint" style={{ margin: '2px 0 0' }}>
+                  {[names.length > 1 ? `${names.length} ${b.scope === 'TEAMS' ? 'teams' : 'people'}` : '', b.purposes.join(', '), `${dateLabel(b.periodStart.slice(0, 10))} – ${fullDate(b.periodEnd)}`].filter(Boolean).join(' · ')}
+                </p>
+                {b.state === 'writing' ? (
+                  <p className="sa-hint" role="status" style={{ margin: '2px 0 0', fontWeight: 600 }}>
+                    Being written{b.total > 1 ? ` · ${b.written} of ${b.total} done` : ''}. This can take a few minutes; you can leave this page.
+                  </p>
+                ) : (
+                  <p className="sa-form-error" style={{ margin: '2px 0 0' }}>This report couldn’t be written. Delete it and try again.</p>
+                )}
+              </div>
+              {b.state === 'failed' && (
+                <button type="button" className="sa-btn is-xs is-danger-outline" disabled={busy === b.id} onClick={() => void removeUnfinished(b)}>Delete</button>
+              )}
+            </div>
+          );
+        })}
         {batches.map((group) => {
           const first = group[0];
           // Alphabetical, the order the PDF follows.
           const names = group
             .map((r) => r.subjectName || r.subjectUser?.name || r.subjectUser?.email || 'Organisation')
-            .sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }));
+            .sort(byName);
           return (
             <div key={first.batchId} className="sa-list-row">
               <div className="sa-grow">
-                <p style={{ margin: 0, fontWeight: 600 }}>{names.slice(0, 3).join(', ')}{names.length > 3 ? ` and ${names.length - 3} more` : ''}</p>
+                <p style={{ margin: 0, fontWeight: 600 }}>{namesLine(names)}</p>
                 <p className="sa-hint" style={{ margin: '2px 0 0' }}>
                   {[names.length > 1 ? `${names.length} ${first.subjectType === 'TEAM' ? 'teams' : 'people'}` : '', (first.purposes || []).join(', '), first.periodStart && first.periodEnd ? `${dateLabel(first.periodStart.slice(0, 10))} – ${fullDate(first.periodEnd)}` : first.cycle, `made ${fullDate(first.createdAt)}`]
                     .filter(Boolean).join(' · ')}
@@ -148,9 +227,9 @@ export default function DetailedReports({ people, teams }: { people: Person[]; t
             </div>
           );
         })}
-        {reports.loaded && !reports.failed && !batches.length && <p className="sa-empty" style={{ padding: '16px 0' }}>No detailed reports yet.</p>}
+        {reports.loaded && !reports.failed && !batches.length && !unfinished.data.length && <p className="sa-empty" style={{ padding: '16px 0' }}>No detailed reports yet.</p>}
       </div>
-      {creating && <CreateReport people={people} teams={teams} onClose={() => setCreating(false)} onCreated={reports.reload} />}
+      {creating && <CreateReport people={people} teams={teams} onClose={() => setCreating(false)} onCreated={() => { reloadUnfinished(); reloadReports(); }} />}
     </section>
   );
 }
@@ -213,7 +292,7 @@ function CreateReport({ people, teams, onClose, onCreated }: { people: Person[];
       await api.post(`/orgs/${org.id}/appraisals/generate`, {
         scope, subjectIds, outputFormat: format, periodStart, periodEnd, purposes: purposeList, customFocus: focus || undefined, selectedOkrIds: chosenOkrs,
       });
-      toast('Report ready. Download it from Detailed reports.');
+      toast('The report is being written. It’ll appear under Detailed reports in a few minutes.');
       onCreated();
       onClose();
     } catch (err) {

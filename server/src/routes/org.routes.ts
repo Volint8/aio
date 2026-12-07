@@ -37,6 +37,7 @@ import {
     previewAppraisal,
     generateAdvancedAppraisal,
     listAdvancedAppraisals,
+    listUnfinishedAppraisalBatches,
     exportAppraisalPdf,
     exportAppraisalZip,
     deleteAppraisal,
@@ -120,6 +121,7 @@ router.delete('/:id/okrs/:okrId', authenticateToken, deleteOkr);
 router.post('/:id/appraisals/preview', authenticateToken, previewAppraisal);
 router.post('/:id/appraisals/generate', authenticateToken, generateAdvancedAppraisal);
 router.get('/:id/appraisals', authenticateToken, listAdvancedAppraisals);
+router.get('/:id/appraisal-batches/unfinished', authenticateToken, listUnfinishedAppraisalBatches);
 router.get('/:id/appraisals/:batchId/export', authenticateToken, exportAppraisalPdf);
 router.get('/:id/appraisals/:batchId/export.zip', authenticateToken, exportAppraisalZip);
 router.delete('/:id/appraisals/:appraisalId', authenticateToken, deleteAppraisal);

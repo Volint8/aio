@@ -1,5 +1,6 @@
 import OpenAI from 'openai';
 import PDFDocument from 'pdfkit';
+import { batchState } from './appraisalBatch.logic';
 import { badgeScore, CONTENTS_ROWS_PER_PAGE, contentsPageCount, inNameOrder, reportSubjectName } from './appraisalPdf.logic';
 import archiver from 'archiver';
 import { PrismaClient } from '@prisma/client';
@@ -829,76 +830,120 @@ export const generateAppraisalBatch = async (params: {
       })),
       selectedOkrIds,
       setupSummary,
-      status: 'GENERATED'
+      // Written in the background: one report can take minutes, longer than a request can wait.
+      status: 'GENERATING'
     } as any
   });
 
-  const createdReports = [];
-  for (const subject of subjects) {
-    const metrics = await buildOkrImpact({
-      organizationId: params.organizationId,
-      subject,
-      from,
-      to,
-      selectedOkrIds
-    });
-    const { sections, aiMetadata, fallbackReason } = await generateSectionsWithOpenAI({
-      subject,
-      from,
-      to,
-      purposes,
-      customFocus: params.customFocus,
-      metrics
-    });
+  void writeBatchReports({
+    batchId: batch.id, organizationId: params.organizationId, createdByUserId: params.createdByUserId,
+    subjects, from, to, purposes, customFocus: params.customFocus, selectedOkrIds, selectedOkrs, cycle,
+  });
 
-    const report = await prisma.appraisal.create({
-      data: {
+  return prisma.appraisalBatch.findUnique({ where: { id: batch.id }, include: { appraisals: true } });
+};
+
+/** Writes each report of a batch, then marks it done; marks it failed if anything goes wrong. */
+const writeBatchReports = async (params: {
+  batchId: string;
+  organizationId: string;
+  createdByUserId: string;
+  subjects: Awaited<ReturnType<typeof resolveSubjects>>;
+  from: Date;
+  to: Date;
+  purposes: string[];
+  customFocus?: string | null;
+  selectedOkrIds: string[];
+  selectedOkrs: Awaited<ReturnType<typeof fetchOverlappingOkrs>>;
+  cycle: string;
+}) => {
+  const { subjects, from, to, purposes, selectedOkrIds, selectedOkrs, cycle } = params;
+  const batch = { id: params.batchId };
+  try {
+    for (const subject of subjects) {
+      const metrics = await buildOkrImpact({
         organizationId: params.organizationId,
-        batchId: batch.id,
-        subjectType: subject.type,
-        subjectUserId: subject.type === 'INDIVIDUAL' ? subject.id : null,
-        subjectTeamId: subject.type === 'TEAM' ? subject.id : null,
-        subjectName: subject.name,
-        createdByUserId: params.createdByUserId,
-        cycle,
-        summary: buildSummaryText(sections),
-        periodStart: from,
-        periodEnd: to,
+        subject,
+        from,
+        to,
+        selectedOkrIds
+      });
+      const { sections, aiMetadata, fallbackReason } = await generateSectionsWithOpenAI({
+        subject,
+        from,
+        to,
         purposes,
-        customFocus: params.customFocus?.trim() || null,
-        tasksCompleted: metrics.tasksCompleted,
-        deadlinesMet: metrics.deadlinesMet,
-        okrContribution: metrics.okrContribution,
-        okrImpactScore: metrics.okrImpactScore,
-        okrImpactSummary: metrics.okrImpactSummary as any,
-        scoreBreakdown: metrics.scoreBreakdown as any,
-        reportSections: sections as any,
-        selectedOkrSnapshot: selectedOkrs.map((okr) => ({
-          id: okr.id,
-          title: okr.title,
-          periodStart: okr.periodStart,
-          periodEnd: okr.periodEnd,
-          status: okr.status
-        })) as any,
-        aiMetadata: aiMetadata as any,
-        fallbackReason,
-        overallRating: sections.finalRating || metrics.overallRating,
-        status: 'GENERATED'
-      } as any
-    });
-    createdReports.push(report);
-  }
+        customFocus: params.customFocus,
+        metrics
+      });
 
-  return prisma.appraisalBatch.findUnique({
-    where: { id: batch.id },
-    include: {
-      appraisals: {
-        include: {
-          subjectUser: { select: { id: true, name: true, email: true } }
-        },
-        orderBy: { createdAt: 'asc' }
-      }
+      await prisma.appraisal.create({
+        data: {
+          organizationId: params.organizationId,
+          batchId: batch.id,
+          subjectType: subject.type,
+          subjectUserId: subject.type === 'INDIVIDUAL' ? subject.id : null,
+          subjectTeamId: subject.type === 'TEAM' ? subject.id : null,
+          subjectName: subject.name,
+          createdByUserId: params.createdByUserId,
+          cycle,
+          summary: buildSummaryText(sections),
+          periodStart: from,
+          periodEnd: to,
+          purposes,
+          customFocus: params.customFocus?.trim() || null,
+          tasksCompleted: metrics.tasksCompleted,
+          deadlinesMet: metrics.deadlinesMet,
+          okrContribution: metrics.okrContribution,
+          okrImpactScore: metrics.okrImpactScore,
+          okrImpactSummary: metrics.okrImpactSummary as any,
+          scoreBreakdown: metrics.scoreBreakdown as any,
+          reportSections: sections as any,
+          selectedOkrSnapshot: selectedOkrs.map((okr) => ({
+            id: okr.id,
+            title: okr.title,
+            periodStart: okr.periodStart,
+            periodEnd: okr.periodEnd,
+            status: okr.status
+          })) as any,
+          aiMetadata: aiMetadata as any,
+          fallbackReason,
+          overallRating: sections.finalRating || metrics.overallRating,
+          status: 'GENERATED'
+        } as any
+      });
+      // Progress, so a batch that stops moving can be told apart from one still being written.
+      await prisma.appraisalBatch.update({ where: { id: batch.id }, data: { updatedAt: new Date() } });
     }
+    await prisma.appraisalBatch.update({ where: { id: batch.id }, data: { status: 'GENERATED' } });
+  } catch (error) {
+    console.error(`[Appraisals] Writing batch ${batch.id} failed:`, error);
+    await prisma.appraisalBatch.update({ where: { id: batch.id }, data: { status: 'FAILED' } })
+      .catch(() => undefined);
+  }
+};
+
+/** Detailed reports still being written, or that failed, for the reports page to show until they're ready. */
+export const listUnfinishedBatches = async (organizationId: string, now = new Date()) => {
+  const batches = await prisma.appraisalBatch.findMany({
+    where: { organizationId, status: { in: ['GENERATING', 'FAILED'] } },
+    include: { _count: { select: { appraisals: true } } },
+    orderBy: { createdAt: 'desc' },
+  });
+  return batches.map((batch) => {
+    const subjects = Array.isArray(batch.selectedSubjects) ? (batch.selectedSubjects as Array<{ name?: string }>) : [];
+    return {
+      id: batch.id,
+      state: batchState(batch.status, batch.updatedAt, now),
+      names: subjects.map((s) => s?.name || 'Organisation'),
+      scope: batch.scope,
+      purposes: Array.isArray(batch.purposes) ? (batch.purposes as unknown[]).map(String) : [],
+      periodStart: batch.periodStart,
+      periodEnd: batch.periodEnd,
+      createdAt: batch.createdAt,
+      written: batch._count.appraisals,
+      total: subjects.length,
+    };
   });
 };
 
