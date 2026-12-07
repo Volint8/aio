@@ -131,4 +131,9 @@ describe('teams and the admin dashboard', () => {
     });
     expect(items.map((i) => i.to)).toEqual(['/team', '/tasks?tab=review', '/goals', '/appraisals', '/subscription']);
   });
+  it('tells an admin past the seat limit to subscribe', () => {
+    const items = attentionItems({ queue: [], tasks: [], people: [], teams: [], krs: [], readyToSign: 0, seats: { used: 12, cap: 10 }, today: TODAY });
+    expect(items).toEqual([expect.objectContaining({ tone: 'late', action: 'Subscribe', to: '/subscription' })]);
+    expect(items[0].title).toMatch(/past your plan’s limit: 12 people on 10 seats/);
+  });
 });

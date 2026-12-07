@@ -494,6 +494,11 @@
   .sa-attn { padding: 12px 14px; }
 }
 .sa-plan-banner { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 18px; align-items: center; background: var(--ink); color: #ECEDE7; border-radius: 12px; padding: 22px 24px; }
+/* Past the plan's seat limit: a clear alert with the plan to subscribe to. */
+.sa-over-alert { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 14px 18px; align-items: center; justify-content: space-between; background: #FBECE7; border: 1px solid #EBA593; border-left: 4px solid var(--danger); border-radius: 12px; padding: 16px 20px; }
+.sa-over-alert h2 { margin: 0; font-size: 16px; font-weight: 700; color: #8A3B1F; }
+.sa-over-alert p { margin: 4px 0 0; font-size: 14px; color: #5A2A17; }
+.sa-plan.is-recommended { border-color: var(--danger); box-shadow: 0 0 0 1px var(--danger); }
 .sa-seat-bar { height: 8px; background: #2E3540; border-radius: 4px; margin-top: 8px; overflow: hidden; }
 .sa-seat-bar > span { display: block; height: 8px; border-radius: 4px; }
 

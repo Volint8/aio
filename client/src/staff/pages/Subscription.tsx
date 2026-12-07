@@ -41,6 +41,9 @@ export default function Subscription() {
   const plan = (paid && PLANS.find((p) => p.cap === s?.userCount)) || PLANS[0];
   const seats = peopleOf(org).length;
   const pct = Math.min(100, Math.round((seats / plan.cap) * 100));
+  // Past the limit: the smallest paid plan that fits everyone is the one to subscribe to.
+  const over = seats > plan.cap;
+  const fits = PLANS.find((p) => p.m > 0 && p.cap >= seats) || null;
   const card = invoices.data.find((i) => i.card)?.card || null;
 
   let planPrice = plan.m === 0 ? 'Free · no card needed' : `${naira(plan.m)} per month · ${naira(plan.m * 12)} a year`;
@@ -89,6 +92,25 @@ export default function Subscription() {
       <h1 className="sa-serif sa-page-title">Subscription</h1>
       <p className="sa-hint" style={{ marginTop: 4, fontSize: 13 }}>Priced by team size, in Nigerian naira (NGN). Same plans as on apraizal.net.</p>
 
+      {sub.loaded && over && (
+        <section className="sa-over-alert" role="alert" aria-labelledby="over-h">
+          <div style={{ flex: '1 1 320px' }}>
+            <h2 id="over-h">You’re past your plan’s limit</h2>
+            <p>
+              You have {seats} people on a plan for {plan.cap.toLocaleString()}.{' '}
+              {fits ? `Subscribe to “${fits.name}” so everyone can keep signing in.` : 'Contact us for a plan this size so everyone can keep signing in.'}
+            </p>
+          </div>
+          {fits ? (
+            <button type="button" className="sa-btn is-danger" disabled={busy !== null} onClick={() => void choose(fits)}>
+              {busy === fits.cap ? 'Opening Paystack…' : `Subscribe · ${naira(period === 'yearly' ? fits.m * 12 : fits.m)} ${period === 'yearly' ? 'a year' : 'a month'}`}
+            </button>
+          ) : (
+            <a className="sa-btn is-danger" href="mailto:hello@apraizal.com?subject=Apraizal%20plan%20for%20over%201%2C000%20people">Contact us</a>
+          )}
+        </section>
+      )}
+
       <section className="sa-plan-banner">
         <div style={{ flex: '1 1 300px' }}>
           <p className="sa-eyebrow" style={{ color: '#E8836B' }}>CURRENT PLAN</p>
@@ -97,9 +119,12 @@ export default function Subscription() {
         </div>
         <div style={{ flex: '1 1 280px' }}>
           <p style={{ margin: 0, fontSize: 14, fontWeight: 600, color: '#FFFFFF' }}>{seats} of {plan.cap.toLocaleString()} seats used</p>
-          <div className="sa-seat-bar" aria-hidden><span style={{ width: `${pct}%`, background: pct >= 80 ? '#E8836B' : '#9CC8B2' }} /></div>
+          <div className="sa-seat-bar" aria-hidden><span style={{ width: `${pct}%`, background: over ? '#F06B4F' : pct >= 80 ? '#E8836B' : '#9CC8B2' }} /></div>
           <p style={{ margin: '8px 0 0', fontSize: 13, color: '#B7BCC4' }}>
-            {pct >= 80 ? 'You’re close to the limit. Upgrade before adding more people so nobody is locked out.' : 'Plenty of room. Seats count everyone who can sign in.'}
+            {over
+              ? `${seats - plan.cap} ${seats - plan.cap === 1 ? 'person' : 'people'} over the limit. Subscribe to a bigger plan below.`
+              : seats === plan.cap ? 'Every seat is in use. Upgrade before adding anyone else.'
+                : pct >= 80 ? 'You’re close to the limit. Upgrade before adding more people so nobody is locked out.' : 'Plenty of room. Seats count everyone who can sign in.'}
           </p>
         </div>
       </section>
@@ -116,12 +141,14 @@ export default function Subscription() {
         {PLANS.map((p) => {
           const current = p.cap === plan.cap;
           const tooSmall = p.cap < seats;
+          const recommended = over && fits?.cap === p.cap;
           let note = '';
-          if (current) note = `${seats} of ${p.cap.toLocaleString()} seats used`;
+          if (current) note = over ? `${seats} of ${p.cap.toLocaleString()} seats used · over the limit` : `${seats} of ${p.cap.toLocaleString()} seats used`;
+          else if (recommended) note = `Recommended: fits your ${seats} people`;
           else if (tooSmall) note = `You have ${seats} people`;
           else if (p.m) note = `Room for ${(p.cap - seats).toLocaleString()} more`;
           return (
-            <div key={p.cap} className={`sa-card sa-plan${current ? ' is-current' : ''}`}>
+            <div key={p.cap} className={`sa-card sa-plan${current ? ' is-current' : ''}${recommended ? ' is-recommended' : ''}`}>
               <p style={{ margin: 0, fontSize: 14, fontWeight: 600 }}>{p.name}</p>
               <p className="sa-plan-price" style={{ marginTop: 6 }}>{p.m === 0 ? 'Free' : naira(period === 'yearly' ? p.m * 12 : p.m)}</p>
               <p className="sa-hint" style={{ margin: 0 }}>{p.m === 0 ? 'No card needed' : period === 'yearly' ? 'per year' : 'per month'}</p>

@@ -295,7 +295,14 @@ export function attentionItems(input: {
       action: 'Review', to: '/appraisals',
     });
   }
-  if (seats && seats.cap > 0 && seats.used / seats.cap >= 0.8) {
+  if (seats && seats.cap > 0 && seats.used > seats.cap) {
+    items.push({
+      tone: 'late',
+      title: `You’re past your plan’s limit: ${seats.used} people on ${seats.cap.toLocaleString()} seats`,
+      sub: 'Subscribe to a bigger plan so everyone can keep signing in.',
+      action: 'Subscribe', to: '/subscription',
+    });
+  } else if (seats && seats.cap > 0 && seats.used / seats.cap >= 0.8) {
     items.push({
       tone: 'wait',
       title: `${seats.used} of ${seats.cap.toLocaleString()} seats used on your plan`,

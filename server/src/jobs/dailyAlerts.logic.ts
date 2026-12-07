@@ -28,8 +28,9 @@ export const dueReminders = (tasks: DueTask[], today: string) => {
 };
 
 /** Which seat alert is due, if any: at 80% and at 100% of the plan. */
-export const seatLevel = (used: number, cap: number): 80 | 100 | null => {
+export const seatLevel = (used: number, cap: number): 80 | 100 | 'OVER' | null => {
   if (cap <= 0) return null;
+  if (used > cap) return 'OVER';
   if (used >= cap) return 100;
   if (used / cap >= 0.8) return 80;
   return null;
@@ -55,7 +56,11 @@ export const summaryLines = (c: SummaryCounts): string[] => {
       c.toVerify ? `${plural(c.toVerify, 'task is', 'tasks are')} waiting for you to verify.` : 'Nothing is waiting for you to verify.',
       c.appraisalsWaiting ? `${plural(c.appraisalsWaiting, 'appraisal draft is', 'appraisal drafts are')} ready to sign off.` : 'No appraisal drafts are waiting.',
     ];
-    if (c.seats) lines.push(`${c.seats.used} of ${c.seats.cap.toLocaleString('en-NG')} seats used.`);
+    if (c.seats) {
+      lines.push(c.seats.used > c.seats.cap
+        ? `${c.seats.used} people on a ${c.seats.cap.toLocaleString('en-NG')}-seat plan: you're over the limit. Subscribe to a bigger plan.`
+        : `${c.seats.used} of ${c.seats.cap.toLocaleString('en-NG')} seats used.`);
+    }
     return lines;
   }
   const lines = [

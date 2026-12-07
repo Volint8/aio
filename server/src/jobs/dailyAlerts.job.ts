@@ -109,7 +109,9 @@ const runOrg = async (organizationId: string, now: Date) => {
           if (level && await claim(p.userId, `SEATS${level}`, `${organizationId}:${cap}`)) {
             rows.push({
               organizationId, userId: p.userId, event: 'seats',
-              message: level === 100 ? `All ${cap} seats are in use. Upgrade before adding more people.` : `${people.length} of ${cap} seats are in use. You’re close to your plan’s limit.`,
+              message: level === 'OVER'
+                ? `You’re past your plan’s limit: ${people.length} people on ${cap} seats. Subscribe to a bigger plan so everyone can keep signing in.`
+                : level === 100 ? `All ${cap} seats are in use. Upgrade before adding more people.` : `${people.length} of ${cap} seats are in use. You’re close to your plan’s limit.`,
               link: '/subscription',
             });
           }
