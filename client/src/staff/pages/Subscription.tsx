@@ -106,7 +106,7 @@ export default function Subscription() {
               {busy === fits.cap ? 'Opening Paystack…' : `Subscribe · ${naira(period === 'yearly' ? fits.m * 12 : fits.m)} ${period === 'yearly' ? 'a year' : 'a month'}`}
             </button>
           ) : (
-            <a className="sa-btn is-danger" href="mailto:hello@apraizal.com?subject=Apraizal%20plan%20for%20over%201%2C000%20people">Contact us</a>
+            <a className="sa-btn is-danger" href="mailto:hello@apraizal.net?subject=Apraizal%20plan%20for%20over%201%2C000%20people">Contact us</a>
           )}
         </section>
       )}
