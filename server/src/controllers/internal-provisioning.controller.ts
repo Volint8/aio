@@ -4,6 +4,15 @@ import bcrypt from 'bcryptjs';
 import { makeUniqueOrgName, makeUniqueSlug, normalizeOrgName } from '../utils/org.utils';
 import { otpExpiryDate, randomOtp } from '../utils/auth.utils';
 import { sendProvisioningOnboardingEmail } from '../services/email.service';
+import { seatsOf } from '../services/seats.service';
+import { seatsLeft } from '../services/seats.logic';
+
+/** The Suite can't add someone to an organisation whose Apraizal plan is full. Admins are never refused. */
+const suiteSeatRefusal = async (organizationId: string, email?: string) => {
+    const seats = await seatsOf(organizationId, { exceptEmail: email });
+    if (seatsLeft(seats) >= 1) return null;
+    return `This organisation's Apraizal plan is full (${seats.members} people on ${seats.cap} seats). An Apraizal admin needs to upgrade before more people can be added.`;
+};
 import { mapRoleToOrgRole, nextPrimaryTeam, parseDepartment, suiteProfile, syncedOrgRole } from './internal-provisioning.logic';
 
 const prisma: PrismaClient = (global as any).prisma || new PrismaClient();
@@ -241,6 +250,11 @@ export const createProvisioningUser = async (req: Request, res: Response) => {
             return res.status(409).json({ success: false, message: 'User with this email already exists' });
         }
 
+        if (role !== 'admin') {
+            const refusal = await suiteSeatRefusal(String(toolOrganizationId), email);
+            if (refusal) return res.status(409).json({ success: false, code: 'SEATS_FULL', message: refusal });
+        }
+
         const passwordHash = await bcrypt.hash(Math.random().toString(36) + Date.now().toString(36), 10);
 
         const result = await prisma.$transaction(async (tx) => {
@@ -354,6 +368,16 @@ export const syncProvisioningUser = async (req: Request, res: Response) => {
 
         if (role !== 'admin' && !toolOrganizationId) {
             return res.status(422).json({ success: false, message: 'toolOrganizationId is required for non-admin users' });
+        }
+
+        // Someone new to this organisation takes a seat; people already in it are always kept in step.
+        if (role !== 'admin') {
+            const member = await prisma.organizationMember.findUnique({
+                where: { userId_organizationId: { userId: toolUserId, organizationId: String(toolOrganizationId) } },
+                select: { id: true },
+            });
+            const refusal = member ? null : await suiteSeatRefusal(String(toolOrganizationId), user.email);
+            if (refusal) return res.status(409).json({ success: false, code: 'SEATS_FULL', message: refusal });
         }
 
         await prisma.$transaction(async (tx) => {

@@ -25,6 +25,8 @@ import {
   syncOrganizationMemberTeams,
   uniqueIds
 } from '../utils/membership.utils';
+import { seatsOf } from '../services/seats.service';
+import { seatsFullForAdmin, seatsLeft } from '../services/seats.logic';
 import * as XLSX from 'xlsx';
 
 const prisma = new PrismaClient();
@@ -592,6 +594,12 @@ export const createInvite = async (req: Request, res: Response) => {
 
     }
 
+    // Every invite holds a seat until it's accepted or expires. Re-inviting the same email replaces its old invite.
+    const seats = await seatsOf(organizationId, { exceptEmail: normalizedInviteEmail });
+    if (seatsLeft(seats) < 1) {
+      return res.status(403).json({ error: seatsFullForAdmin(seats), code: 'SEATS_FULL' });
+    }
+
     const inviteTeams = parseInviteTeamIds({ teamId, teamIds: requestedTeamIds, primaryTeamId });
     const normalizedTeamIds = await validateOrganizationTeamIds(prisma, organizationId, inviteTeams.teamIds);
     const normalizedPrimaryTeamId = ensurePrimaryTeamId(normalizedTeamIds, inviteTeams.primaryTeamId);
@@ -717,6 +725,13 @@ export const bulkInviteMembers = async (req: Request, res: Response) => {
     };
 
     const baseUrl = process.env.CLIENT_URL?.split(',')[0]?.trim() || 'http://localhost:5173';
+    // Rows are invited while seats last; the rest are listed as not invited because the plan is full.
+    const seats = await seatsOf(organizationId);
+    let seatsFree = seatsLeft(seats);
+    const pendingEmails = new Set((await prisma.invite.findMany({
+      where: { organizationId, status: 'PENDING', expiresAt: { gt: new Date() } },
+      select: { email: true },
+    })).map((i) => i.email.toLowerCase()));
 
     for (let i = 0; i < data.length; i++) {
       const row = data[i];
@@ -800,6 +815,13 @@ export const bulkInviteMembers = async (req: Request, res: Response) => {
           continue;
         }
 
+        // A new invite takes a seat; re-inviting someone already waiting just replaces their invite.
+        const replacesInvite = pendingEmails.has(normalizedEmail.toLowerCase());
+        if (!replacesInvite && seatsFree < 1) {
+          results.failed.push({ row: rowNum, email, error: 'Not invited: your plan is full. Upgrade on the Subscription page to add more people.' });
+          continue;
+        }
+
         // Revoke any existing pending invites for this email
         await prisma.invite.updateMany({
           where: {
@@ -815,6 +837,8 @@ export const bulkInviteMembers = async (req: Request, res: Response) => {
         const tokenHash = hashToken(rawToken);
         const expiresAt = new Date(Date.now() + 72 * 60 * 60 * 1000);
 
+        if (!replacesInvite) seatsFree -= 1;
+        pendingEmails.add(normalizedEmail.toLowerCase());
         const invite = await prisma.invite.create({
           data: {
             organizationId,
@@ -1188,6 +1212,12 @@ export const reactivateMember = async (req: Request, res: Response) => {
       if (adminCount >= 1) {
         return res.status(400).json({ error: 'An organization can only have one admin' });
       }
+    }
+
+    // Bringing someone back takes a seat, like adding them.
+    const seats = await seatsOf(organizationId, { exceptEmail: user.email });
+    if (seatsLeft(seats) < 1) {
+      return res.status(403).json({ error: seatsFullForAdmin(seats), code: 'SEATS_FULL' });
     }
 
     const [membership] = await prisma.$transaction([

@@ -13,6 +13,14 @@ import {
 } from '../utils/auth.utils';
 import { makeUniqueOrgName, makeUniqueSlug, normalizeOrgName } from '../utils/org.utils';
 import { addTeamsToOrganizationMember, asTeamIdList, ensurePrimaryTeamId } from '../utils/membership.utils';
+import { seatsOf } from '../services/seats.service';
+import { seatsFullForInvitee } from '../services/seats.logic';
+
+/** True when the organisation has no seat left for one more person. Waiting invites don't count against someone accepting theirs. */
+const noSeatToJoin = async (organizationId: string) => {
+  const seats = await seatsOf(organizationId);
+  return seats.members >= seats.cap;
+};
 
 const prisma = new PrismaClient();
 
@@ -84,6 +92,9 @@ const attachInviteMembershipIfPending = async (userId: string) => {
       }
     }
   });
+
+  // No seat: keep the invite waiting. It's attached at the next sign-in once the plan has room.
+  if (!existingMembership && await noSeatToJoin(invite.organizationId)) return;
 
   const inviteTeamIds = asTeamIdList(invite.teamIds);
   const invitePrimaryTeamId = ensurePrimaryTeamId(inviteTeamIds, invite.primaryTeamId);
@@ -307,6 +318,14 @@ export const inviteAcceptInit = async (req: Request, res: Response) => {
     const email = normalizeEmail(invite.email);
     const existingUser = await prisma.user.findUnique({ where: { email } });
 
+    const alreadyMember = existingUser && await prisma.organizationMember.findUnique({
+      where: { userId_organizationId: { userId: existingUser.id, organizationId: invite.organizationId } },
+      select: { id: true },
+    });
+    if (!alreadyMember && await noSeatToJoin(invite.organizationId)) {
+      return res.status(403).json({ error: seatsFullForInvitee(invite.organization.name), code: 'SEATS_FULL' });
+    }
+
     if (existingUser?.deletedAt) {
       return res.status(400).json({ error: 'Account is deactivated' });
     }
@@ -404,6 +423,11 @@ export const inviteAcceptComplete = async (req: Request, res: Response) => {
         }
       }
     });
+
+    if (!existingMembership && await noSeatToJoin(invite.organizationId)) {
+      const org = await prisma.organization.findUnique({ where: { id: invite.organizationId }, select: { name: true } });
+      return res.status(403).json({ error: seatsFullForInvitee(org?.name || 'This organisation'), code: 'SEATS_FULL' });
+    }
 
     const inviteTeamIds = asTeamIdList(invite.teamIds);
     const invitePrimaryTeamId = ensurePrimaryTeamId(inviteTeamIds, invite.primaryTeamId);

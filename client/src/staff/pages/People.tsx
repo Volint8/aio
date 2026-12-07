@@ -6,7 +6,7 @@ import Dialog from '../components/Dialog';
 import { useStaff } from '../staffContext';
 import { errorText } from '../taskApi';
 import { dateLabel } from '../week';
-import { fetchTeams, useLoad, type Team } from '../lead/leadApi';
+import { fetchSeatCap, fetchTeams, useLoad, type Team } from '../lead/leadApi';
 import { peopleOf, type Person } from '../lead/leadModel';
 
 type Role = 'MEMBER' | 'TEAM_LEAD' | 'ADMIN';
@@ -27,6 +27,7 @@ export default function People() {
   const admin = role === 'admin';
   const invites = useLoad(admin ? fetchInvites : null, org?.id, NO_INVITES);
   const teams = useLoad(admin ? fetchTeams : null, org?.id, NO_TEAMS);
+  const seatCap = useLoad(admin ? fetchSeatCap : null, org?.id, 0);
   const [inviting, setInviting] = useState<'one' | 'bulk' | null>(null);
   const [removing, setRemoving] = useState<Person | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -37,6 +38,9 @@ export default function People() {
   const q = query.trim().toLowerCase();
   const shown = q ? people.filter((p) => `${p.name} ${p.email} ${p.teamNames.join(' ')}`.toLowerCase().includes(q)) : people;
   const pending = invites.data.filter((i) => i.status === 'PENDING');
+  // Invites hold a seat until they're accepted or expire, so a full plan can't take more of either.
+  const waiting = pending.filter((i) => new Date(i.expiresAt).getTime() > Date.now()).length;
+  const full = seatCap.loaded && seatCap.data > 0 && people.length + waiting >= seatCap.data;
 
   const changeRole = async (p: Person, next: Role) => {
     if (!org || busy || next === p.role) return;
@@ -75,10 +79,23 @@ export default function People() {
           <p className="sa-hint" style={{ marginTop: 4, fontSize: 13 }}>Everyone in {org?.name || 'your organisation'}, their role and their teams. Invite people here, then add them to teams.</p>
         </div>
         <div className="sa-head-action" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-          <button type="button" className="sa-btn is-outline" onClick={() => setInviting('bulk')}>Invite from a spreadsheet</button>
-          <button type="button" className="sa-btn is-accent" onClick={() => setInviting('one')}>+ Invite someone</button>
+          <button type="button" className="sa-btn is-outline" disabled={full} onClick={() => setInviting('bulk')}>Invite from a spreadsheet</button>
+          <button type="button" className="sa-btn is-accent" disabled={full} onClick={() => setInviting('one')}>+ Invite someone</button>
         </div>
       </div>
+
+      {full && (
+        <section className="sa-over-alert" role="alert" aria-labelledby="full-h">
+          <div style={{ flex: '1 1 320px' }}>
+            <h2 id="full-h">{people.length > seatCap.data ? 'You’re past your plan’s limit' : 'Your plan is full'}</h2>
+            <p>
+              {people.length} {people.length === 1 ? 'person' : 'people'}{waiting ? ` and ${waiting} ${waiting === 1 ? 'invite' : 'invites'} waiting` : ''} on {seatCap.data.toLocaleString()} seats.
+              {' '}Upgrade to invite more people.{waiting ? ' Withdrawing an invite frees its seat.' : ''}
+            </p>
+          </div>
+          <Link to="/subscription" className="sa-btn is-danger">See plans</Link>
+        </section>
+      )}
 
       {pending.length > 0 && (
         <section style={{ marginTop: 22 }}>

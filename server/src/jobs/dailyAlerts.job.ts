@@ -4,6 +4,7 @@ import { sendMondaySummaryEmail } from '../services/email.service';
 import { readPrefs } from '../services/notifyPrefs.logic';
 import { DEFAULT_TIME_ZONE, localDayKey, weekKeyOf } from '../utils/time.utils';
 import { isActiveTask } from './weeklyPrompts.logic';
+import { seatCapOf } from '../services/seats.logic';
 import { addDays, dailyDue, dueReminders, seatLevel, summaryDue, summaryLines } from './dailyAlerts.logic';
 
 const prisma: PrismaClient = (global as any).prisma || new PrismaClient();
@@ -66,8 +67,7 @@ const runOrg = async (organizationId: string, now: Date) => {
   const shareTeam = (a: { teamIds: string[] }, b: { teamIds: string[] }) => a.teamIds.some((id) => b.teamIds.includes(id));
   const hasLead = (p: (typeof people)[number]) => people.some((l) => l.role === 'TEAM_LEAD' && shareTeam(l, p));
   const byId = new Map(people.map((p) => [p.userId, p]));
-  const paidActive = subscription && ['active', 'trial'].includes(subscription.status) && (!subscription.endDate || subscription.endDate > now);
-  const cap = paidActive ? subscription!.userCount : 10;
+  const cap = seatCapOf(subscription, now);
   const signedKeys = new Set(signed.map((a) => `${a.subjectUserId}:${a.cycle}`));
   const appraisalsWaiting = submitted.filter((r) => !signedKeys.has(`${r.userId}:${r.cycle}`)).length;
 
