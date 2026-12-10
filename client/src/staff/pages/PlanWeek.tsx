@@ -84,7 +84,7 @@ export default function PlanWeek() {
         <>
           {carried.length > 0 && (
             <section className="sa-week-group" aria-labelledby="plan-carried">
-              <h2 id="plan-carried" className="sa-serif">Carried over · {carried.length}</h2>
+              <h2 id="plan-carried" >Carried over · {carried.length}</h2>
               <div className="sa-card">
                 {carried.map((task) => (
                   <WeekRow key={task.id} task={task} today={today} note={error(task)}>{moveButton(task, moveLabel, 'Moving…')}</WeekRow>
@@ -94,7 +94,7 @@ export default function PlanWeek() {
           )}
 
           <section className="sa-week-group" aria-labelledby="plan-week">
-            <h2 id="plan-week" className="sa-serif">Due this week · {thisWeek.length}</h2>
+            <h2 id="plan-week" >Due this week · {thisWeek.length}</h2>
             <div className="sa-card">
               {thisWeek.length === 0 ? (
                 <p className="sa-hint" style={{ padding: '14px 20px' }}>Nothing is due this week yet. Use + New Task to plan something.</p>
@@ -104,7 +104,7 @@ export default function PlanWeek() {
 
           {undated.length > 0 && (
             <section className="sa-week-group" aria-labelledby="plan-undated">
-              <h2 id="plan-undated" className="sa-serif">No due date · {undated.length}</h2>
+              <h2 id="plan-undated" >No due date · {undated.length}</h2>
               <div className="sa-card">
                 {undated.map((task) => (
                   <WeekRow key={task.id} task={task} today={today} note={error(task)}>{moveButton(task, `Plan it for ${dayName(landing)}`, 'Saving…')}</WeekRow>

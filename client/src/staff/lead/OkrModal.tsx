@@ -59,7 +59,7 @@ export default function OkrModal({ person, objectives, onClose, onSaved }: {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 6 }}>
           <label className="sa-label" htmlFor="okr-kr" style={{ margin: 0 }}>Key result *</label>
           <button type="button" className="sa-link" style={{ color: 'var(--accent)', display: 'inline-flex', alignItems: 'center', gap: 5 }} onClick={() => setSuggestions(suggestKeyResults(objective))}>
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="#CC3D20" aria-hidden="true"><path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z" /></svg>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z" /></svg>
             Suggest key results
           </button>
         </div>

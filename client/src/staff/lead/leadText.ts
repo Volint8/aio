@@ -38,10 +38,10 @@ export function printAppraisal(draft: Draft, cycle: string, orgName: string, sig
   const metrics = (signed?.scoreBreakdown?.metrics || draft.metrics).map((m) => `<div class="m"><b>${esc(m.value)}</b><span>${esc(m.label)}</span></div>`).join('');
   const list = draft.list.map((l) => `<li>${esc(l)}</li>`).join('');
   win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(draft.name)} · ${esc(draft.kind)} ${esc(cycle)}</title>
-<style>body{font:15px/1.55 Georgia,serif;color:#161B22;max-width:680px;margin:40px auto;padding:0 24px}h1{font-size:28px;margin:0}
-.tag{font:600 11px ui-monospace,monospace;letter-spacing:1px;color:#5A6270}.ms{display:flex;gap:12px;margin:20px 0}.m{flex:1;border:1px solid #D9DBD3;border-radius:8px;padding:12px}
-.m b{display:block;font:600 22px ui-monospace,monospace}.m span{font-size:12px;color:#5A6270}h2{font:600 11px ui-monospace,monospace;letter-spacing:1px;color:#5A6270;margin-top:24px}
-footer{margin-top:32px;font-size:12px;color:#5A6270;border-top:1px solid #D9DBD3;padding-top:10px}</style></head><body>
+<style>body{font:15px/1.55 Georgia,serif;color:#173B45;max-width:680px;margin:40px auto;padding:0 24px}h1{font-size:28px;margin:0}
+.tag{font:600 11px ui-monospace,monospace;letter-spacing:1px;color:#4D6870}.ms{display:flex;gap:12px;margin:20px 0}.m{flex:1;border:1px solid #D3E0E1;border-radius:8px;padding:12px}
+.m b{display:block;font:600 22px ui-monospace,monospace}.m span{font-size:12px;color:#4D6870}h2{font:600 11px ui-monospace,monospace;letter-spacing:1px;color:#4D6870;margin-top:24px}
+footer{margin-top:32px;font-size:12px;color:#4D6870;border-top:1px solid #D3E0E1;padding-top:10px}</style></head><body>
 <p class="tag">${esc(draft.kind.toUpperCase())} · ${esc(cycle)} · ${esc(draft.tag)}</p><h1>${esc(draft.name)}</h1>
 <div class="ms">${metrics}</div><p>${esc(signed?.summary || draft.narrative)}</p>
 ${list ? `<h2>${esc(draft.listTitle)}</h2><ul>${list}</ul>` : ''}

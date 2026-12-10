@@ -59,7 +59,7 @@ export function Teams() {
             <Link key={t.id} to={`/teams/${t.id}`} className="sa-card sa-team-card">
               <span className="sa-serif" style={{ fontSize: 20, fontWeight: 700 }}>{t.name}</span>
               <span className="sa-hint" style={{ fontSize: 13 }}>Lead: {t.leadName} · {size(t.peopleIds.length)}</span>
-              <span style={{ marginTop: 10, fontSize: 13, color: over ? '#8A3B1F' : 'var(--muted-2)' }}>
+              <span style={{ marginTop: 10, fontSize: 13, color: over ? 'var(--danger)' : 'var(--muted-2)' }}>
                 {[`${open} open`, wait ? `${wait} to verify` : '', over ? `${over} overdue` : 'nothing overdue'].filter(Boolean).join(' · ')}
               </span>
               <span className="sa-bar" aria-hidden><span style={{ width: `${okr}%` }} /></span>
@@ -135,7 +135,7 @@ export function TeamDetail() {
         <p className="sa-hint" style={{ marginTop: 12 }}>The lead verifies the members’ work and sets their OKRs. You verify the lead’s own work.</p>
       </section>
 
-      <h2 className="sa-serif" style={{ fontSize: 20, marginTop: 24 }}>People</h2>
+      <h2 style={{ fontSize: 20, marginTop: 24 }}>People</h2>
       <div className="sa-card sa-people">
         {team.peopleIds.map((id) => {
           const p = people.find((x) => x.id === id);
@@ -155,7 +155,7 @@ export function TeamDetail() {
         {!team.peopleIds.length && <p className="sa-empty">Nobody in this team yet. Use Edit team to add people.</p>}
       </div>
 
-      <h2 className="sa-serif" style={{ fontSize: 20, marginTop: 24 }}>Team OKRs</h2>
+      <h2 style={{ fontSize: 20, marginTop: 24 }}>Team OKRs</h2>
       <p className="sa-hint" style={{ marginTop: 4 }}>Set by {team.leadName}. You can see them and leave a comment; {leadFirst} is notified.</p>
       {teamKrs.map((k) => {
         const parent = parentOf(k.okrId);

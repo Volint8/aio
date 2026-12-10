@@ -173,10 +173,10 @@ export default function TaskPage() {
             <div className="sa-note is-ok" style={{ marginTop: 16 }}><strong>Note from {decider}:</strong> {task.approvalNotes}</div>
           )}
 
-          <h2 className="sa-serif sa-task-h2">Description</h2>
+          <h2 className="sa-task-h2">Description</h2>
           <p className="sa-task-desc">{task.description?.trim() || 'No description yet.'}</p>
 
-          <h2 className="sa-serif sa-task-h2">Evidence <span className="sa-mono">{attachments.length}</span></h2>
+          <h2 className="sa-task-h2">Evidence <span className="sa-mono">{attachments.length}</span></h2>
           {attachments.length > 0 && (
             <ul className="sa-evidence">
               {attachments.map((a) => {
@@ -208,7 +208,7 @@ export default function TaskPage() {
               : `Attached by ${owner || 'the owner'}.`}
           </p>
 
-          <h2 className="sa-serif sa-task-h2">Activity</h2>
+          <h2 className="sa-task-h2">Activity</h2>
           {lines.length === 0 ? (
             <p className="sa-hint">{task.createdAt ? `Created ${shortDate(task.createdAt)}.` : 'Nothing yet.'}</p>
           ) : lines.map(({ entry, line }) => (

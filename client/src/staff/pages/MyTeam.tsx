@@ -45,7 +45,7 @@ const changePage = (nextPage: number) => {
           : 'Two jobs live here: check work your team has finished, and look after each person’s tasks, OKRs and self-review.'}
       </p>
 
-      <h2 className="sa-serif" style={{ fontSize: 20, marginTop: 26 }}>
+      <h2 style={{ fontSize: 20, marginTop: 26 }}>
         Waiting for you to verify <span className="sa-mono" style={{ fontSize: 15, color: 'var(--wait)' }}>{queue.length}</span>
       </h2>
       <p className="sa-hint" style={{ marginTop: 4 }}>Verify it if it’s done. Return it with a comment if something needs changing. Oldest first.</p>
@@ -147,7 +147,7 @@ const changePage = (nextPage: number) => {
     </nav>
 )}
 
-      <h2 className="sa-serif" style={{ fontSize: 20, marginTop: 30 }}>{admin ? 'Your team leads' : 'People'}</h2>
+      <h2 style={{ fontSize: 20, marginTop: 30 }}>{admin ? 'Your team leads' : 'People'}</h2>
       <p className="sa-hint" style={{ marginTop: 4 }}>
         {admin
           ? 'Open a lead to see their own tasks and OKRs. To see their whole team, use Teams. Members whose team has no lead are listed here too.'

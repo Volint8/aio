@@ -63,7 +63,7 @@ export default function Settings() {
         {role !== 'admin' && (
         <section className="sa-card sa-pad" aria-labelledby="profile-h">
           <div className="sa-head-row" style={{ alignItems: 'center', marginBottom: 14 }}>
-            <h2 id="profile-h" className="sa-serif" style={{ fontSize: 19 }}>Profile</h2>
+            <h2 id="profile-h" style={{ fontSize: 19 }}>Profile</h2>
             <span className="sa-tag">FROM VOLINT SUITE</span>
           </div>
           <dl className="sa-profile">
@@ -120,7 +120,7 @@ function PasswordSection() {
 
   return (
     <section className="sa-card sa-pad" aria-labelledby={`${ids}-h`}>
-      <h2 id={`${ids}-h`} className="sa-serif" style={{ fontSize: 19, marginBottom: 14 }}>Security</h2>
+      <h2 id={`${ids}-h`} style={{ fontSize: 19, marginBottom: 14 }}>Security</h2>
       <form onSubmit={submit} noValidate>
         <label htmlFor={`${ids}-cur`} className="sa-label is-caps">CURRENT PASSWORD</label>
         <input id={`${ids}-cur`} type="password" className="sa-input" value={current} autoComplete="current-password" onChange={(e) => setCurrent(e.target.value)} />
@@ -157,7 +157,7 @@ const PUSH_HINT: Record<string, string> = {
 };
 
 const BellIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#E8836B" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square" aria-hidden="true">
     <path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z" /><path d="M10 20a2 2 0 0 0 4 0" />
   </svg>
 );
@@ -253,14 +253,14 @@ function NotificationsSection() {
     <section id="notif-settings" className="sa-card sa-pad" style={{ marginTop: 18, scrollMarginTop: 80 }} aria-labelledby={`${ids}-h`}>
       <div className="sa-head-row">
         <div>
-          <h2 id={`${ids}-h`} className="sa-serif" style={{ fontSize: 19 }}>Notifications</h2>
+          <h2 id={`${ids}-h`} style={{ fontSize: 19 }}>Notifications</h2>
           <p className="sa-hint" style={{ marginTop: 4 }}>Everything always appears under the bell. Choose what also reaches you as a push notification or an email.</p>
         </div>
         <span className="sa-tag">YOUR CHOICE · NOT SET BY YOUR ADMIN</span>
       </div>
 
       <div className={`sa-device${on ? ' is-on' : ''}`}>
-        <span aria-hidden="true" style={{ width: 40, height: 40, borderRadius: 10, background: '#161B22', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><BellIcon /></span>
+        <span aria-hidden="true" style={{ width: 40, height: 40, borderRadius: 2, background: 'var(--panel)', color: 'var(--stamp)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><BellIcon /></span>
         <div className="sa-device-text">
           <p>{on ? 'Push notifications are on for this device' : 'Push notifications are off on this device'}</p>
           <p className="sa-hint" style={{ marginTop: 2 }}>{PUSH_HINT[push.status]}</p>

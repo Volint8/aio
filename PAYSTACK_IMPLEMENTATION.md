@@ -8,13 +8,15 @@ This document describes the Paystack payment integration for Apraizal subscripti
 
 | Tier | Members | Monthly (NGN) | Yearly (NGN) |
 |------|---------|---------------|--------------|
-| Free | 10 | ₦0 | ₦0 |
-| Standard 100 | 100 | ₦10,000 | ₦120,000 |
-| Standard 250 | 250 | ₦25,000 | ₦300,000 |
-| Standard 500 | 500 | ₦55,000 | ₦660,000 |
-| Standard 1000 | 1000 | ₦110,000 | ₦1,320,000 |
+| Free | 9 (fewer than 10 staff) | ₦0 | - |
+| 10 to 99 staff | 99 | ₦50,000 | - |
+| 100 to 249 staff | 249 | ₦150,000 | - |
+| 250 staff or more | agreed with us | contact hello@apraizal.net | - |
 
-**Note:** All organizations start with a 30-day free trial on the 10-member plan.
+Plans are paid monthly only; the payments endpoint refuses a yearly period. Subscriptions bought on the earlier
+tiers (100, 250, 500, 1,000 seats) keep their seats until they end.
+
+**Note:** All organizations start with a 30-day free trial on the free plan (9 seats).
 
 ## Environment Variables
 
@@ -50,15 +52,11 @@ you must pass a Paystack **plan code** when initializing a transaction.
 Configure plan codes via env vars (examples):
 
 ```env
-PAYSTACK_PLAN_100_MONTHLY=PLN_xxxxx
-PAYSTACK_PLAN_100_YEARLY=PLN_xxxxx
-PAYSTACK_PLAN_250_MONTHLY=PLN_xxxxx
-PAYSTACK_PLAN_250_YEARLY=PLN_xxxxx
-PAYSTACK_PLAN_500_MONTHLY=PLN_xxxxx
-PAYSTACK_PLAN_500_YEARLY=PLN_xxxxx
-PAYSTACK_PLAN_1000_MONTHLY=PLN_xxxxx
-PAYSTACK_PLAN_1000_YEARLY=PLN_xxxxx
+PAYSTACK_PLAN_99_MONTHLY=PLN_xxxxx    # a ₦50,000 monthly plan on Paystack
+PAYSTACK_PLAN_249_MONTHLY=PLN_xxxxx   # a ₦150,000 monthly plan on Paystack
 ```
+
+Without a plan code the payment is a one-off charge for the month, with no automatic renewal.
 
 ## Single Webhook Receiver (Forwarding)
 

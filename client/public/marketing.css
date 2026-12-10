@@ -1,12 +1,12 @@
 :root {
   color-scheme: light;
-  --ink: #0f172a;
-  --muted: #475569;
-  --line: #dbe4ef;
+  --ink: #173B45;
+  --muted: #4D6870;
+  --line: #D3E0E1;
   --paper: #ffffff;
-  --wash: #f8fafc;
-  --blue: #1d4ed8;
-  --green: #15803d;
+  --wash: #F4F8F8;
+  --blue: #2E6F6C;
+  --green: #2E6F6C;
 }
 
 * {
@@ -178,7 +178,7 @@ h3 {
 }
 
 .table th {
-  background: #f1f5f9;
+  background: #EEF4F4;
 }
 
 .site-footer {

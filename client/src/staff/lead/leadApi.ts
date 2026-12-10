@@ -144,6 +144,6 @@ export function useLoad<T>(load: ((orgId: string) => Promise<T>) | null, orgId: 
   return { ...state, reload };
 }
 
-/** The plan's seat count; the free plan has 10. */
+/** The plan's seat count; the free plan (fewer than 10 staff) has 9. */
 export const fetchSeatCap = (orgId: string) =>
-  api.get('/subscriptions/current', { headers: { 'x-organization-id': orgId } }).then((r) => Number(r.data?.subscription?.userCount) || 10);
+  api.get('/subscriptions/current', { headers: { 'x-organization-id': orgId } }).then((r) => Number(r.data?.subscription?.userCount) || 9);

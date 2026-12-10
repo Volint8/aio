@@ -401,8 +401,8 @@ export default function TaskForm({ request, onClose }: { request: TaskFormReques
                 placeholder={other ? 'e.g. Send the onboarding pack to Kora Foods by next week. Urgent.' : 'e.g. Met Kora Foods yesterday with Ifeoma to agree their go-live date. They picked 15 January.'}
               />
               <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', marginTop: 10 }}>
-                <button type="button" className="sa-btn is-dark is-sm" style={{ minHeight: 44, color: '#FFFFFF' }} onClick={fillForMe}>
-                  <span style={{ color: '#E8836B', display: 'flex' }}><Sparkle /></span>Fill in the form for me
+                <button type="button" className="sa-btn is-dark is-sm" style={{ minHeight: 44 }} onClick={fillForMe}>
+                  <span style={{ color: 'var(--stamp)', display: 'flex' }}><Sparkle /></span>Fill in the form for me
                 </button>
                 <span className="sa-hint">{filled ? `Filled ${filled} fields. Check the ones marked SUGGESTED before saving.` : 'Picks up the title, description, dates, people, priority and the OKR it moves.'}</span>
               </div>
@@ -420,7 +420,7 @@ export default function TaskForm({ request, onClose }: { request: TaskFormReques
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, margin: '14px 0 6px', flexWrap: 'wrap' }}>
               <label htmlFor={`${ids}-d`} className="sa-flabel" style={{ margin: 0 }}>Description<Sug on={sug.desc} /></label>
               <button type="button" className="sa-chip is-strong" onClick={writeForMe} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <span style={{ color: '#CC3D20', display: 'flex' }}><Sparkle size={13} /></span>Write it for me
+                <span style={{ color: 'var(--accent)', display: 'flex' }}><Sparkle size={13} /></span>Write it for me
               </button>
             </div>
             <textarea
@@ -538,7 +538,7 @@ export default function TaskForm({ request, onClose }: { request: TaskFormReques
             <section className="sa-fsec is-done">
               <p>{editing ? `Submitted today. It goes straight to ${reviewer} for verification. Add evidence from the task page.` : doneNote}</p>
               {!editing && (
-                <button type="button" className="sa-btn is-sm" style={{ minHeight: 44, borderColor: '#8A5A00', color: '#5C3D00' }} aria-expanded={adding} onClick={() => setAdding((v) => !v)}>
+                <button type="button" className="sa-btn is-sm" style={{ minHeight: 44, borderColor: 'var(--amber-ink)', color: 'var(--amber-ink)' }} aria-expanded={adding} onClick={() => setAdding((v) => !v)}>
                   + Attach evidence ({pending.length})
                 </button>
               )}
@@ -578,7 +578,7 @@ export default function TaskForm({ request, onClose }: { request: TaskFormReques
                 <>
                   <label htmlFor={`${ids}-tn`} className="sa-label">Template name</label>
                   <div className="sa-chip-row">
-                    <input id={`${ids}-tn`} type="text" className="sa-input" style={{ flex: '1 1 240px', minHeight: 42, borderColor: '#161B22' }} value={tplName} onChange={(e) => setTplName(e.target.value)} placeholder="e.g. Weekly client check-in" />
+                    <input id={`${ids}-tn`} type="text" className="sa-input" style={{ flex: '1 1 240px', minHeight: 42, borderColor: 'var(--field)' }} value={tplName} onChange={(e) => setTplName(e.target.value)} placeholder="e.g. Weekly client check-in" />
                     <button type="button" className="sa-btn is-dark is-sm" style={{ minHeight: 42 }} onClick={saveTemplate}>Save template</button>
                     <button type="button" className="sa-btn is-sm" style={{ minHeight: 42 }} onClick={() => { setNaming(false); setTplName(''); }}>Cancel</button>
                   </div>

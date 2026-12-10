@@ -1,6 +1,7 @@
 import { PrismaClient } from '@prisma/client';
 import { paystackService } from '../../infrastructure/payment/paystack.service';
 import { TRIAL_PERIOD_DAYS, getTierByUserCount } from '../../config/pricing.config';
+import { FREE_SEATS } from '../../services/seats.logic';
 
 const prisma = new PrismaClient();
 
@@ -48,10 +49,10 @@ export class SubscriptionService {
     });
 
     if (!subscription) {
-      // No subscription, default to free tier (10 users)
+      // No subscription: the free plan, for fewer than 10 staff.
       return {
-        valid: currentMemberCount < 10,
-        limit: 10,
+        valid: currentMemberCount < FREE_SEATS,
+        limit: FREE_SEATS,
         message: 'You are on the free plan. Upgrade to add more members.',
       };
     }
@@ -98,7 +99,7 @@ export class SubscriptionService {
         organizationId,
         plan: 'free',
         status: 'trial',
-        userCount: 10,
+        userCount: FREE_SEATS,
         period: 'monthly',
         trialStartDate: new Date(),
         trialEndDate,

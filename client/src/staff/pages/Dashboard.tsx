@@ -12,9 +12,14 @@ import FocusStats from '../components/FocusStats';
 import { AdminOverview, LeadStrip } from '../lead/DashboardExtras';
 
 /**
- * Dashboard: the welcome and thought for the week, then My Focus, Coming up and My OKRs. A team lead also sees what's
+ * Dashboard: the greeting and thought for the week, then My Focus, Coming up and My OKRs. A team lead also sees what's
  * waiting for them to verify; an admin sees the organisation's overview and what needs attention instead.
  */
+const greeting = () => {
+  const hour = new Date().getHours();
+  return hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+};
+
 export default function Dashboard() {
   const { user } = useAuth();
   const { org, role, tasks, tasksLoaded, today } = useStaff();
@@ -29,12 +34,17 @@ export default function Dashboard() {
 
   return (
     <>
-      <section className="sa-welcome">
-        <h1 className="sa-serif">Welcome, {firstNameOf(user?.name, user?.email)}!</h1>
+      <section className="sa-greet">
+        <h1 className="sa-page-title">{greeting()}, {firstNameOf(user?.name, user?.email)}</h1>
+        <p className="sa-hint">
+          {new Date(`${today}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'long' })}{' '}
+          <span className="sa-mono">{new Date(`${today}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+          {org?.name ? ` · ${org.name}` : ''}
+        </p>
         {quote && (
-          <blockquote>
+          <blockquote className="sa-greet-quote">
             <p>“{quote.text}”</p>
-            <footer>{quote.author ? `— ${quote.author}` : `Thought for the week, shared by ${org?.name || 'your organisation'}`}</footer>
+            <footer>{quote.author ? `${quote.author}` : `Thought for the week, shared by ${org?.name || 'your organisation'}`}</footer>
           </blockquote>
         )}
       </section>
@@ -43,10 +53,10 @@ export default function Dashboard() {
       <>
       {role === 'lead' && <LeadStrip />}
 
-      <section style={{ marginTop: 26 }}>
+      <section style={{ marginTop: 32 }}>
         <div className="sa-head-row">
           <div>
-            <h2 className="sa-serif sa-section-title">My Focus</h2>
+            <h2 className="sa-section-title">My Focus</h2>
             <p className="sa-hint" style={{ marginTop: 4 }}>Tap a card to open those tasks in Trackers.</p>
           </div>
           <div className="sa-head-action">
@@ -60,7 +70,7 @@ export default function Dashboard() {
       <div className="sa-dash-cols">
         <section className="sa-card sa-coming" aria-labelledby="coming-up">
           <div className="sa-card-head">
-            <h2 id="coming-up" className="sa-serif">Coming up</h2>
+            <h2 id="coming-up" >Coming up</h2>
             <Link to="/tasks" className="sa-link">Open Trackers</Link>
           </div>
           {!tasksLoaded ? (
@@ -82,7 +92,7 @@ export default function Dashboard() {
 
         <section className="sa-card sa-mini-okrs" aria-labelledby="my-okrs">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <h2 id="my-okrs" className="sa-serif">My OKRs</h2>
+            <h2 id="my-okrs" >My OKRs</h2>
             <Link to="/goals" className="sa-link">View all</Link>
           </div>
           {goals.data.map((g) => (

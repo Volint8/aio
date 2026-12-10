@@ -1,3 +1,4 @@
+import AuthShell from "../components/common/AuthShell";
 import { useEffect, useState } from "react";
 import { useAuth } from "../context/useAuth";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -94,8 +95,7 @@ const ForgotPasswordPage = () => {
   };
 
   return (
-    <div className="login-page">
-      <div className="login-card">
+    <AuthShell>
         <div className="login-header">
           <div className="brand-row">
             <img
@@ -241,8 +241,7 @@ const ForgotPasswordPage = () => {
             </a>
           </p>
         </div>
-      </div>
-    </div>
+      </AuthShell>
   );
 };
 

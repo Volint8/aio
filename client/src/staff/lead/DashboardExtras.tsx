@@ -66,7 +66,7 @@ export function AdminOverview() {
       <section style={{ marginTop: 26 }}>
         <div className="sa-head-row">
           <div>
-            <h2 className="sa-serif sa-section-title">Overview</h2>
+            <h2 className="sa-section-title">Overview</h2>
             <p className="sa-hint" style={{ marginTop: 4 }}>{cycle.line}</p>
           </div>
           <Link to="/teams?new=1" className="sa-btn is-dark">+ Create Team</Link>
@@ -83,7 +83,7 @@ export function AdminOverview() {
       </section>
 
       <section style={{ marginTop: 26 }}>
-        <h2 className="sa-serif sa-section-title">Needs attention</h2>
+        <h2 className="sa-section-title">Needs attention</h2>
         <p className="sa-hint" style={{ marginTop: 4 }}>Apraizal checks the whole organisation and lists what’s worth acting on. Each item takes you straight there.</p>
         <div className="sa-card" style={{ marginTop: 12, overflow: 'hidden' }}>
           {items.map((a) => (

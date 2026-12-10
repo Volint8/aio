@@ -49,7 +49,7 @@ export default function Dialog({ title, intro, badge, onClose, footer, children,
         <header className="sa-dialog-head">
           <div style={{ minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-              <h2 id={`${id}-h`} className="sa-serif">{title}</h2>
+              <h2 id={`${id}-h`} >{title}</h2>
               {badge}
             </div>
             {intro && <p>{intro}</p>}

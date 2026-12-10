@@ -163,7 +163,7 @@ export default function DetailedReports({ people, teams }: { people: Person[]; t
     <section style={{ marginTop: 30 }}>
       <div className="sa-head-row is-end">
         <div>
-          <h2 className="sa-serif sa-section-title">Detailed reports</h2>
+          <h2 className="sa-section-title">Detailed reports</h2>
           <p className="sa-hint" style={{ marginTop: 4 }}>Longer written reports for a promotion, salary review or skills review, over any dates. Export them as PDF.</p>
         </div>
         <button type="button" className="sa-btn is-outline" onClick={() => setCreating(true)}>+ Detailed report</button>

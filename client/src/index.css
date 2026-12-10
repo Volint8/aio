@@ -1,46 +1,44 @@
 @import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..800;1,9..144,400..800&family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Inter:wght@300;400;500;600;700&display=swap');
 
 :root {
-  /* Field Record Token System */
-  --color-ink: #161B22;
-  --color-fog: #ECEDE7;
-  --color-card: #FFFFFF;
-  --color-vermilion: #CC3D20;
-  --color-vermilion-hover: #B3321A;
-  --color-vermilion-subtle: #FDF2F0;
-  --color-ledger: #1F6F4A;
-  --color-ledger-subtle: #EBF5F0;
-  --color-signal: #D89A1D;
-  --color-signal-subtle: #FDF8EC;
-  --color-slate: #5A6270;
-  --color-line: #D9DBD3;
+  /* Apraizal design tokens (light). The signed-in app sets its own, with a dark theme, in staff/staff.css. */
+  --color-ink: #173B45;
+  --color-fog: #EEF4F4;
+  --color-card: #FBFDFD;
+  --color-vermilion: #2E6F6C;        /* the primary action: Still Lagoon (name kept for older rules) */
+  --color-vermilion-hover: #173B45;
+  --color-vermilion-subtle: #DCEDEB;
+  --color-ledger: #9A4B17;           /* verified: Dawn Apricot ink */
+  --color-ledger-subtle: #FBE9DA;
+  --color-signal: #D9A21B;           /* at risk: Harmattan Gold */
+  --color-signal-subtle: #FAF0D2;
+  --color-slate: #4D6870;
+  --color-line: #D3E0E1;
 
-  /* Legacy Mapping for Seamless App Integration */
-  --primary-blue: var(--color-ink);
-  --primary-hover: #222936;
-  --primary-color: var(--color-ink);
+  --primary-blue: #2E6F6C;
+  --primary-hover: #173B45;
+  --primary-color: #2E6F6C;
   --secondary-green: var(--color-ledger);
-  --secondary-hover: #175438;
+  --secondary-hover: #7A3A10;
   --bg-color: var(--color-fog);
   --card-bg: var(--color-card);
   --text-main: var(--color-ink);
   --text-muted: var(--color-slate);
   --border-color: var(--color-line);
-  --success-color: var(--color-ledger);
+  --success-color: #2E6F6C;
   --warning-color: var(--color-signal);
-  --danger-color: #D9383A;
-  
-  /* Typography Families */
+  --danger-color: #A8362C;
+
   --font-heading: 'Fraunces', Georgia, serif;
   --font-body: 'Inter', system-ui, -apple-system, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
 
-  /* Field Record Geometry & Hairlines */
-  --radius-sm: 4px;
-  --radius: 5px;
-  --radius-lg: 8px;
+  /* Near-square: a record, not a bubble. Hairlines replace shadows. */
+  --radius-sm: 2px;
+  --radius: 2px;
+  --radius-lg: 4px;
   --shadow: none;
-  --shadow-lg: 0 4px 20px rgba(21, 26, 35, 0.08);
+  --shadow-lg: 0 8px 24px rgba(23, 59, 69, 0.12);
 }
 
 * {
@@ -58,7 +56,7 @@ body {
 
 h1, h2, h3, h4, h5, h6, .font-heading {
   font-family: var(--font-heading);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-ink);
   letter-spacing: -0.015em;
 }
@@ -87,8 +85,8 @@ code, pre, .font-mono, .stat-value, .mono-val, .metric-number {
 }
 
 .btn-primary:hover:not(:disabled) {
-  background-color: #262D3B;
-  border-color: #262D3B;
+  background-color: #1F4A55;
+  border-color: #1F4A55;
   transform: translateY(-1px);
 }
 
@@ -118,7 +116,7 @@ code, pre, .font-mono, .stat-value, .mono-val, .metric-number {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  box-shadow: 0 1px 3px rgba(225, 75, 42, 0.2);
+  box-shadow: 0 1px 3px rgba(46, 111, 108, 0.2);
 }
 
 .btn-vermilion:hover:not(:disabled), .btn-verify:hover:not(:disabled) {
@@ -145,7 +143,7 @@ code, pre, .font-mono, .stat-value, .mono-val, .metric-number {
 }
 
 .btn-secondary:hover {
-  background-color: #F4F6F2;
+  background-color: #F4F8F8;
   border-color: var(--color-slate);
   color: var(--color-ink);
 }
@@ -164,14 +162,14 @@ code, pre, .font-mono, .stat-value, .mono-val, .metric-number {
 }
 
 .btn-success:hover:not(:disabled) {
-  background-color: #175438;
+  background-color: #7A3A10;
 }
 
 .btn-logout {
   padding: 8px 16px;
   background-color: transparent;
   color: var(--color-vermilion);
-  border: 1px solid rgba(225, 75, 42, 0.3);
+  border: 1px solid rgba(46, 111, 108, 0.3);
   border-radius: var(--radius);
   cursor: pointer;
   font-weight: 600;
@@ -201,8 +199,8 @@ code, pre, .font-mono, .stat-value, .mono-val, .metric-number {
   border: 2px solid var(--color-vermilion);
   border-radius: 4px;
   transform: rotate(-3deg);
-  background: rgba(225, 75, 42, 0.05);
-  box-shadow: inset 0 0 0 1px rgba(225, 75, 42, 0.15);
+  background: rgba(46, 111, 108, 0.05);
+  box-shadow: inset 0 0 0 1px rgba(46, 111, 108, 0.15);
   line-height: 1;
   user-select: none;
 }
@@ -226,22 +224,22 @@ code, pre, .font-mono, .stat-value, .mono-val, .metric-number {
 .stamp-badge-ledger {
   color: var(--color-ledger);
   border-color: var(--color-ledger);
-  background: rgba(31, 111, 74, 0.05);
-  box-shadow: inset 0 0 0 1px rgba(31, 111, 74, 0.15);
+  background: rgba(154, 75, 23, 0.05);
+  box-shadow: inset 0 0 0 1px rgba(154, 75, 23, 0.15);
 }
 
 .stamp-badge-ink {
   color: var(--color-ink);
   border-color: var(--color-ink);
-  background: rgba(21, 26, 35, 0.05);
-  box-shadow: inset 0 0 0 1px rgba(21, 26, 35, 0.15);
+  background: rgba(23, 59, 69, 0.05);
+  box-shadow: inset 0 0 0 1px rgba(23, 59, 69, 0.15);
 }
 
 /* Modal Styles */
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(21, 26, 35, 0.65);
+  background: rgba(23, 59, 69, 0.65);
   backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
@@ -267,7 +265,7 @@ code, pre, .font-mono, .stat-value, .mono-val, .metric-number {
   border: 1px solid var(--color-line);
   width: 90%;
   max-width: 520px;
-  box-shadow: 0 12px 36px rgba(21, 26, 35, 0.14);
+  box-shadow: 0 12px 36px rgba(23, 59, 69, 0.14);
   animation: slideUp 0.2s ease;
 }
 
@@ -321,7 +319,7 @@ code, pre, .font-mono, .stat-value, .mono-val, .metric-number {
   left: 0;
   top: 0;
   z-index: 100;
-  border-right: 1px solid rgba(216, 219, 211, 0.15);
+  border-right: 1px solid rgba(211, 224, 225, 0.15);
   box-shadow: 2px 0 12px rgba(0, 0, 0, 0.12);
   overflow-y: auto;
   overflow-x: hidden;
@@ -332,7 +330,7 @@ code, pre, .font-mono, .stat-value, .mono-val, .metric-number {
   display: flex;
   align-items: center;
   gap: 10px;
-  border-bottom: 1px solid rgba(216, 219, 211, 0.12);
+  border-bottom: 1px solid rgba(211, 224, 225, 0.12);
 }
 
 .sidebar-logo {
@@ -373,7 +371,7 @@ code, pre, .font-mono, .stat-value, .mono-val, .metric-number {
   align-items: center;
   gap: 12px;
   padding: 10px 14px;
-  color: #B2B9C4;
+  color: #B9CDD0;
   text-decoration: none;
   border-radius: var(--radius-sm);
   font-weight: 500;
@@ -391,8 +389,8 @@ code, pre, .font-mono, .stat-value, .mono-val, .metric-number {
 
 .sidebar-link.active {
   color: #FFFFFF;
-  background: rgba(225, 75, 42, 0.12);
-  border: 1px solid rgba(225, 75, 42, 0.3);
+  background: rgba(46, 111, 108, 0.12);
+  border: 1px solid rgba(46, 111, 108, 0.3);
   font-weight: 600;
 }
 
@@ -414,7 +412,7 @@ code, pre, .font-mono, .stat-value, .mono-val, .metric-number {
 
 .sidebar-footer {
   padding: 20px 16px;
-  border-top: 1px solid rgba(216, 219, 211, 0.12);
+  border-top: 1px solid rgba(211, 224, 225, 0.12);
 }
 
 .sidebar-footer .btn-logout {
@@ -487,7 +485,7 @@ code, pre, .font-mono, .stat-value, .mono-val, .metric-number {
   align-items: center;
   gap: 12px;
   padding: 6px 12px;
-  background-color: #F1F5F9;
+  background-color: #EEF4F4;
   border-radius: 20px;
   font-size: 0.9em;
   font-weight: 600;
@@ -496,7 +494,7 @@ code, pre, .font-mono, .stat-value, .mono-val, .metric-number {
 .avatar {
   width: 28px;
   height: 28px;
-  background: linear-gradient(180deg, var(--primary-color) 0%, #0F172A 100%);
+  background: linear-gradient(180deg, var(--primary-color) 0%, #173B45 100%);
   color: white;
   border-radius: 50%;
   display: flex;
@@ -721,7 +719,7 @@ code, pre, .font-mono, .stat-value, .mono-val, .metric-number {
   display: none;
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.4);
+  background: rgba(23, 59, 69, 0.4);
   backdrop-filter: blur(4px);
   z-index: 98;
   opacity: 0;

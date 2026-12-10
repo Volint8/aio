@@ -24,13 +24,13 @@ export default function AdminSettings() {
         <Quotes />
         <div style={{ flex: '1 1 300px', display: 'flex', flexDirection: 'column', gap: 18, minWidth: 0 }}>
           <section className="sa-card sa-pad">
-            <h2 className="sa-serif" style={{ margin: '0 0 10px', fontSize: 19 }}>Organisation</h2>
+            <h2 style={{ margin: '0 0 10px', fontSize: 19 }}>Organisation</h2>
             <p style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>{org?.name}</p>
             <p style={{ margin: '12px 0 0', fontSize: 14 }}>Cycle: {cycle.line}</p>
             <Link to="/goals" className="sa-btn is-sm is-outline" style={{ marginTop: 10 }}>Change cycle</Link>
           </section>
           <section className="sa-card sa-pad">
-            <h2 className="sa-serif" style={{ margin: '0 0 6px', fontSize: 19 }}>Help</h2>
+            <h2 style={{ margin: '0 0 6px', fontSize: 19 }}>Help</h2>
             <p className="sa-hint" style={{ margin: '0 0 10px' }}>Questions about Apraizal? The support team usually replies within a working day.</p>
             <p style={{ margin: 0, fontSize: 15, fontWeight: 600 }}>hello@apraizal.net</p>
             <a href="mailto:hello@apraizal.net" className="sa-btn is-sm is-dark" style={{ marginTop: 12 }}>Email support</a>
@@ -85,7 +85,7 @@ function Quotes() {
 
   return (
     <section className="sa-card sa-pad">
-      <h2 className="sa-serif" style={{ margin: '0 0 6px', fontSize: 19 }}>Quotes</h2>
+      <h2 style={{ margin: '0 0 6px', fontSize: 19 }}>Quotes</h2>
       <p className="sa-hint" style={{ margin: '0 0 12px' }}>The newest quote shows on everyone’s dashboard. Add one each week to keep it fresh.</p>
       <form onSubmit={(e) => void add(e)}>
         <label className="sa-label is-caps" htmlFor="q-text">QUOTE OR ANNOUNCEMENT</label>
@@ -149,7 +149,7 @@ function Clients() {
 
   return (
     <section className="sa-card sa-pad" style={{ marginTop: 18 }}>
-      <h2 className="sa-serif" style={{ margin: '0 0 6px', fontSize: 19 }}>Clients</h2>
+      <h2 style={{ margin: '0 0 6px', fontSize: 19 }}>Clients</h2>
       <p className="sa-hint" style={{ margin: '0 0 12px' }}>The clients your organisation works for, so tasks can be grouped by client.</p>
       <form onSubmit={(e) => void add(e)} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
         <label className="visually-hidden" htmlFor="c-name">Client name</label>

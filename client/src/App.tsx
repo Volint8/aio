@@ -30,7 +30,7 @@ const ProtectedRoute = ({ children }: { children: ReactElement }) => {
           justifyContent: "center",
           height: "100vh",
           fontSize: "1.2em",
-          color: "#666",
+          color: "#4D6870",
         }}
       >
         Loading...

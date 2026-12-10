@@ -41,6 +41,11 @@ export const initializePayment = async (req: Request, res: Response) => {
       userCount = 100,
     }: InitializePaymentBody = req.body;
 
+    // One monthly price per organisation: there is no yearly plan to buy.
+    if (billingPeriod !== 'monthly') {
+      return res.status(400).json({ error: 'Plans are paid monthly.' });
+    }
+
     // Validate userCount
     if (!userCount || userCount <= 0) {
       return res.status(400).json({ error: 'Invalid user count' });

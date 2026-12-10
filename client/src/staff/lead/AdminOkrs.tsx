@@ -63,7 +63,7 @@ export default function AdminOkrs() {
       <section className="sa-card sa-pad" style={{ marginTop: 18 }}>
         <div className="sa-head-row" style={{ alignItems: 'center' }}>
           <div>
-            <h2 className="sa-serif" style={{ margin: 0, fontSize: 18 }}>Cycle</h2>
+            <h2 style={{ margin: 0, fontSize: 18 }}>Cycle</h2>
             <p style={{ margin: '2px 0 0', fontSize: 14 }}>{cycle.line}{cycle.isSet ? '' : ' (the calendar year, until you set dates)'}</p>
           </div>
           <button type="button" className="sa-btn is-sm is-outline" onClick={openCycle} aria-expanded={editing}>{editing ? 'Close' : 'Edit cycle'}</button>
@@ -97,7 +97,7 @@ export default function AdminOkrs() {
           <div className="sa-kr-card-top">
             <div style={{ flex: '1 1 320px', minWidth: 0 }}>
               <p className="sa-eyebrow" style={{ color: 'var(--accent)' }}>ORGANISATION OBJECTIVE</p>
-              <h2 id={`obj-${o.id}`} className="sa-serif" style={{ margin: '4px 0 0', fontSize: 21 }}>{o.title}</h2>
+              <h2 id={`obj-${o.id}`} style={{ margin: '4px 0 0', fontSize: 21 }}>{o.title}</h2>
               {o.description && <p style={{ margin: '4px 0 0', fontSize: 14, color: 'var(--text-2)' }}>{o.description}</p>}
             </div>
             <span className="sa-okr-pct">{o.progressPct}%</span>
@@ -131,8 +131,8 @@ export default function AdminOkrs() {
       )}
 
       {orphans.length > 0 && (
-        <section className="sa-card sa-pad" style={{ marginTop: 18, borderColor: '#E9C979' }}>
-          <h2 className="sa-serif" style={{ margin: 0, fontSize: 18 }}>Not linked to an organisation objective</h2>
+        <section className="sa-card sa-pad" style={{ marginTop: 18, borderColor: 'var(--amber)' }}>
+          <h2 style={{ margin: 0, fontSize: 18 }}>Not linked to an organisation objective</h2>
           <p className="sa-hint" style={{ margin: '4px 0 8px' }}>These still count for the person, but don’t show up in the organisation’s progress. Personal development goals often sit here on purpose.</p>
           {orphans.map((k) => (
             <p key={k.id} style={{ margin: 0, padding: '8px 0', borderTop: '1px solid var(--rule)', fontSize: 14 }}>

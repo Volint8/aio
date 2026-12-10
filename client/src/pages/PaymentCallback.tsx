@@ -47,7 +47,7 @@ const PaymentCallback: React.FC = () => {
       alignItems: 'center',
       justifyContent: 'center',
       minHeight: '100vh',
-      background: '#f9fafb',
+      background: '#F4F8F8',
       padding: '24px',
     }}>
       <div style={{
@@ -64,20 +64,20 @@ const PaymentCallback: React.FC = () => {
             <div style={{
               width: '64px',
               height: '64px',
-              border: '6px solid #e5e7eb',
-              borderTopColor: '#1e40af',
+              border: '6px solid #D3E0E1',
+              borderTopColor: '#2E6F6C',
               borderRadius: '50%',
               animation: 'spin 1s linear infinite',
               margin: '0 auto 24px',
             }} />
-            <h2 style={{ fontSize: '20px', fontWeight: 600, color: '#111827', marginBottom: '8px' }}>
+            <h2 style={{ fontSize: '20px', fontWeight: 600, color: '#173B45', marginBottom: '8px' }}>
               Verifying Payment
             </h2>
-            <p style={{ fontSize: '14px', color: '#6b7280' }}>
+            <p style={{ fontSize: '14px', color: '#4D6870' }}>
               Please wait while we confirm your payment...
             </p>
             {reference && (
-              <p style={{ fontSize: '12px', color: '#9ca3af', marginTop: '16px' }}>
+              <p style={{ fontSize: '12px', color: '#71898D', marginTop: '16px' }}>
                 Reference: {reference}
               </p>
             )}
@@ -90,7 +90,7 @@ const PaymentCallback: React.FC = () => {
               width: '64px',
               height: '64px',
               borderRadius: '50%',
-              background: '#d1fae5',
+              background: '#FBE9DA',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -101,7 +101,7 @@ const PaymentCallback: React.FC = () => {
                 height="32"
                 viewBox="0 0 24 24"
                 fill="none"
-                stroke="#059669"
+                stroke="#9A4B17"
                 strokeWidth="3"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -109,13 +109,13 @@ const PaymentCallback: React.FC = () => {
                 <polyline points="20 6 9 17 4 12"></polyline>
               </svg>
             </div>
-            <h2 style={{ fontSize: '20px', fontWeight: 600, color: '#111827', marginBottom: '8px' }}>
+            <h2 style={{ fontSize: '20px', fontWeight: 600, color: '#173B45', marginBottom: '8px' }}>
               Payment Successful!
             </h2>
-            <p style={{ fontSize: '14px', color: '#6b7280', marginBottom: '24px' }}>
+            <p style={{ fontSize: '14px', color: '#4D6870', marginBottom: '24px' }}>
               {message}
             </p>
-            <p style={{ fontSize: '13px', color: '#059669', fontWeight: 500 }}>
+            <p style={{ fontSize: '13px', color: '#9A4B17', fontWeight: 500 }}>
               Redirecting to subscription page...
             </p>
             <button
@@ -125,7 +125,7 @@ const PaymentCallback: React.FC = () => {
                 padding: '12px 32px',
                 borderRadius: '8px',
                 border: 'none',
-                background: '#1e40af',
+                background: '#2E6F6C',
                 color: 'white',
                 fontSize: '14px',
                 fontWeight: 600,
@@ -143,7 +143,7 @@ const PaymentCallback: React.FC = () => {
               width: '64px',
               height: '64px',
               borderRadius: '50%',
-              background: '#fee2e2',
+              background: '#F7E0DC',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -154,7 +154,7 @@ const PaymentCallback: React.FC = () => {
                 height="32"
                 viewBox="0 0 24 24"
                 fill="none"
-                stroke="#dc2626"
+                stroke="#A8362C"
                 strokeWidth="2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -164,10 +164,10 @@ const PaymentCallback: React.FC = () => {
                 <line x1="12" y1="16" x2="12.01" y2="16"></line>
               </svg>
             </div>
-            <h2 style={{ fontSize: '20px', fontWeight: 600, color: '#111827', marginBottom: '8px' }}>
+            <h2 style={{ fontSize: '20px', fontWeight: 600, color: '#173B45', marginBottom: '8px' }}>
               Payment Failed
             </h2>
-            <p style={{ fontSize: '14px', color: '#6b7280', marginBottom: '24px' }}>
+            <p style={{ fontSize: '14px', color: '#4D6870', marginBottom: '24px' }}>
               {message}
             </p>
             <div style={{ display: 'flex', gap: '12px' }}>
@@ -177,9 +177,9 @@ const PaymentCallback: React.FC = () => {
                   flex: 1,
                   padding: '12px',
                   borderRadius: '8px',
-                  border: '1px solid #d1d5db',
+                  border: '1px solid #71898D',
                   background: 'white',
-                  color: '#374151',
+                  color: '#2F525B',
                   fontSize: '14px',
                   fontWeight: 500,
                   cursor: 'pointer',
@@ -194,7 +194,7 @@ const PaymentCallback: React.FC = () => {
                   padding: '12px',
                   borderRadius: '8px',
                   border: 'none',
-                  background: '#1e40af',
+                  background: '#2E6F6C',
                   color: 'white',
                   fontSize: '14px',
                   fontWeight: 600,

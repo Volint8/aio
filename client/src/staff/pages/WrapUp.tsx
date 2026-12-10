@@ -112,7 +112,7 @@ export default function WrapUp() {
       ) : (
         <>
           <section className="sa-week-group" aria-labelledby="wrap-open">
-            <h2 id="wrap-open" className="sa-serif">Open this week · {rows.length}</h2>
+            <h2 id="wrap-open" >Open this week · {rows.length}</h2>
             <div className="sa-card">
               {rows.length === 0 ? (
                 <p className="sa-hint" style={{ padding: '14px 20px' }}>Nothing open. Log anything you did below.</p>
@@ -148,7 +148,7 @@ export default function WrapUp() {
           </section>
 
           <section className="sa-week-group" aria-labelledby="wrap-log">
-            <h2 id="wrap-log" className="sa-serif">Did something that isn't listed?</h2>
+            <h2 id="wrap-log" >Did something that isn't listed?</h2>
             <div className="sa-card sa-pad">
               <p className="sa-hint" style={{ marginBottom: 12 }}>Log it with the day you did it. It's marked as logged after the fact and goes straight for verification.</p>
               <button type="button" className="sa-btn is-dark" onClick={() => openForm({ mode: 'create', status: 'done', date: today })}>+ Log work already done</button>

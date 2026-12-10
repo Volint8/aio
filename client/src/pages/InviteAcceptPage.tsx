@@ -1,3 +1,4 @@
+import AuthShell from "../components/common/AuthShell";
 import { useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
@@ -53,8 +54,7 @@ const InviteAcceptPage = () => {
   };
 
   return (
-    <div className="login-page">
-      <div className="login-card">
+    <AuthShell>
         <div className="login-header">
           <div className="brand-row">
             <img
@@ -119,8 +119,7 @@ const InviteAcceptPage = () => {
             </a>
           </p>
         </div>
-      </div>
-    </div>
+      </AuthShell>
   );
 };
 

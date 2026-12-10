@@ -130,7 +130,7 @@ export default function Person() {
         </p>
       </section>
 
-      <h2 className="sa-serif" style={{ fontSize: 20, marginTop: 24 }}>{person.first}’s OKRs</h2>
+      <h2 style={{ fontSize: 20, marginTop: 24 }}>{person.first}’s OKRs</h2>
       {board.failed && <p className="sa-form-error" role="alert">OKRs didn’t load. <button type="button" className="sa-link" onClick={board.reload}>Try again</button></p>}
       {mineKrs.map((k) => (
         <article key={k.id} className="sa-card sa-kr-card">
@@ -163,7 +163,7 @@ export default function Person() {
         <p className="sa-hint" style={{ marginTop: 10 }}>Use − and + for a progress check-in. {person.first} sees the new figure on their OKRs page.</p>
       )}
 
-      <h2 className="sa-serif" style={{ fontSize: 20, marginTop: 28 }}>{person.first}’s tasks</h2>
+      <h2 style={{ fontSize: 20, marginTop: 28 }}>{person.first}’s tasks</h2>
       <p className="sa-hint" style={{ marginTop: 4 }}>Open a task to see the detail. Only {person.first} can change the status of their own tasks.</p>
       {groups.map((g) => (
         <div key={g.label} className="sa-card" style={{ marginTop: 12, overflow: 'hidden' }}>
@@ -186,7 +186,7 @@ export default function Person() {
         </div>
       ))}
 
-      <h2 className="sa-serif" style={{ fontSize: 20, marginTop: 28 }}>Self-review and appraisal</h2>
+      <h2 style={{ fontSize: 20, marginTop: 28 }}>Self-review and appraisal</h2>
       <div className="sa-card sa-review-status">
         <span className={`sa-badge ${REVIEW[word].tone}`}>{REVIEW[word].label}</span>
         <p className="sa-hint" style={{ margin: 0, fontSize: 13 }}>{reviewHint}</p>

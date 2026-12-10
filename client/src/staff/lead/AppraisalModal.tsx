@@ -70,12 +70,12 @@ export default function AppraisalModal({ draft, subject, cycle, cycleLine, signe
       </div>
       <div>
         <p className="sa-eyebrow">SUMMARY · DRAFTED BY APRAIZAL FROM VERIFIED RECORDS</p>
-        <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: '#3D4450' }}>{signed?.summary || draft.narrative}</p>
+        <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: 'var(--text-2)' }}>{signed?.summary || draft.narrative}</p>
       </div>
       {draft.list.length > 0 && (
         <div>
           <p className="sa-eyebrow">{draft.listTitle}</p>
-          {draft.list.map((l) => <p key={l} style={{ margin: 0, padding: '6px 0', borderTop: '1px solid #EFEFEA', fontSize: 14 }}>{l}</p>)}
+          {draft.list.map((l) => <p key={l} style={{ margin: 0, padding: '6px 0', borderTop: '1px solid var(--rule)', fontSize: 14 }}>{l}</p>)}
         </div>
       )}
       {draft.selfText && (

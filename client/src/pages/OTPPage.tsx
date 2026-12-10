@@ -1,3 +1,4 @@
+import AuthShell from "../components/common/AuthShell";
 import { useState, useEffect } from "react";
 import { useAuth } from "../context/useAuth";
 import { useNavigate, useLocation } from "react-router-dom";
@@ -73,8 +74,7 @@ const OTPPage = () => {
   };
 
   return (
-    <div className="login-page">
-      <div className="login-card">
+    <AuthShell>
         <div className="login-header">
           <div className="brand-row">
             <img
@@ -118,8 +118,8 @@ const OTPPage = () => {
             <p
               className="success-message"
               style={{
-                color: "#16a34a",
-                background: "#f0fdf4",
+                color: "#9A4B17",
+                background: "#FBE9DA",
                 padding: "12px",
                 borderRadius: "8px",
                 marginBottom: "16px",
@@ -172,8 +172,7 @@ const OTPPage = () => {
             </a>
           </p>
         </div>
-      </div>
-    </div>
+      </AuthShell>
   );
 };
 

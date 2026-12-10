@@ -1,3 +1,4 @@
+import AuthShell from "../components/common/AuthShell";
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "../context/useAuth";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -100,8 +101,7 @@ const LoginPage = () => {
   };
 
   return (
-    <div className="login-page">
-      <div className="login-card">
+    <AuthShell>
         <div className="login-header">
           <div className="brand-row">
             <img
@@ -258,8 +258,7 @@ const LoginPage = () => {
             Use a work email address. Personal domains are not supported.
           </small>
         </div>
-      </div>
-    </div>
+      </AuthShell>
   );
 };
 

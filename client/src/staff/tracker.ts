@@ -68,7 +68,7 @@ export const priorityOf = (task: ServerTask): Priority => {
   const p = (task.priority || 'LOW').toUpperCase();
   return p === 'HIGH' ? 'High' : p === 'MEDIUM' ? 'Medium' : 'Low';
 };
-export const PRIORITY_COLOR: Record<Priority, string> = { High: '#CC3D20', Medium: '#C08A00', Low: '#1F6B4A' };
+export const PRIORITY_COLOR: Record<Priority, string> = { High: 'var(--amber-ink)', Medium: 'var(--amber)', Low: 'var(--field)' };
 
 /** Matches the title (and the owner's name), case ignored. */
 export const matchesQuery = (task: ServerTask, query: string) => {

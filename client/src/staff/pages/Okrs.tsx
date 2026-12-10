@@ -13,7 +13,7 @@ import { useTaskForm } from '../taskFormContext';
 import AdminOkrs from '../lead/AdminOkrs';
 
 const PILL_COLOR: Record<string, string> = {
-  todo: '#4A515C', progress: '#161B22', submitted: '#8A5A00', verified: '#1F6B4A', returned: '#B3321A', hold: '#4A515C', cancelled: '#6B717B',
+  todo: 'var(--muted)', progress: 'var(--ink)', submitted: 'var(--amber-ink)', verified: 'var(--stamp-ink)', returned: 'var(--danger)', hold: 'var(--muted)', cancelled: 'var(--muted)',
 };
 
 /** OKRs: the admin's organisation objectives, or the person's own. */
@@ -102,7 +102,7 @@ function MyOkrs() {
               <p className="sa-eyebrow">
                 {goal.scope === 'Personal' ? 'PERSONAL DEVELOPMENT' : `SUPPORTS: ${goal.scope}`}{goal.status === 'COMPLETED' ? ' · CLOSED' : ''}
               </p>
-              <h2 id={`okr-${goal.id}`} className="sa-serif">{goal.title}</h2>
+              <h2 id={`okr-${goal.id}`} >{goal.title}</h2>
             </div>
             <span className="sa-okr-pct">{goal.progressPct}%</span>
           </div>

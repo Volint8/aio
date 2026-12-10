@@ -1,8 +1,8 @@
 /**
  * Seats: everyone in the organisation, the admin included, plus invites still waiting to be accepted. The free plan
- * has 10; a paid plan (or its trial) has the number of users it was bought for, until it ends.
+ * is for fewer than 10 staff, so it has 9; a paid plan (or its trial) has the number of users it was bought for, until it ends.
  */
-export const FREE_SEATS = 10;
+export const FREE_SEATS = 9;
 
 export type PlanForSeats = { status: string; userCount: number; endDate: Date | null } | null;
 export type SeatCount = { cap: number; members: number; pendingInvites: number };

@@ -58,7 +58,7 @@ export default function SsoCallbackPage() {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        background: "#f6f7fb",
+        background: "#EEF4F4",
         padding: "24px",
       }}
     >
@@ -67,18 +67,18 @@ export default function SsoCallbackPage() {
           width: "100%",
           maxWidth: "420px",
           background: "#ffffff",
-          border: "1px solid #e5e7eb",
+          border: "1px solid #D3E0E1",
           borderRadius: "20px",
           padding: "32px",
           textAlign: "center",
-          boxShadow: "0 20px 45px rgba(15, 23, 42, 0.08)",
+          boxShadow: "0 20px 45px rgba(23, 59, 69, 0.08)",
         }}
       >
-        <h1 style={{ margin: 0, fontSize: "1.75rem", color: "#0f172a" }}>
+        <h1 style={{ margin: 0, fontSize: "1.75rem", color: "#173B45" }}>
           Signing you in
         </h1>
         <p
-          style={{ margin: "12px 0 0", color: "#64748b", fontSize: "0.95rem" }}
+          style={{ margin: "12px 0 0", color: "#4D6870", fontSize: "0.95rem" }}
         >
           We&apos;re connecting your Volint Suite session to Apraizal.
         </p>
@@ -87,9 +87,9 @@ export default function SsoCallbackPage() {
             marginTop: "24px",
             borderRadius: "12px",
             padding: "14px 16px",
-            background: error ? "#fef2f2" : "#f8fafc",
-            border: error ? "1px solid #fecaca" : "1px solid #e2e8f0",
-            color: error ? "#b91c1c" : "#475569",
+            background: error ? "#F7E0DC" : "#F4F8F8",
+            border: error ? "1px solid #e0a39b" : "1px solid #D3E0E1",
+            color: error ? "#A8362C" : "#4D6870",
             fontSize: "0.95rem",
           }}
         >

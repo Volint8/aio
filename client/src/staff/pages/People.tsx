@@ -99,7 +99,7 @@ export default function People() {
 
       {pending.length > 0 && (
         <section style={{ marginTop: 22 }}>
-          <h2 className="sa-serif sa-section-title" style={{ fontSize: 20 }}>Waiting to join <span className="sa-mono" style={{ fontSize: 15, color: 'var(--wait)' }}>{pending.length}</span></h2>
+          <h2 className="sa-section-title" style={{ fontSize: 20 }}>Waiting to join <span className="sa-mono" style={{ fontSize: 15, color: 'var(--wait)' }}>{pending.length}</span></h2>
           <div className="sa-card" style={{ marginTop: 10, padding: '4px 20px' }}>
             {pending.map((i) => (
               <div key={i.id} className="sa-list-row">
@@ -119,7 +119,7 @@ export default function People() {
 
       <section style={{ marginTop: 22 }}>
         <div className="sa-head-row" style={{ alignItems: 'center' }}>
-          <h2 className="sa-serif sa-section-title" style={{ fontSize: 20 }}>Everyone <span className="sa-mono" style={{ fontSize: 15, color: 'var(--muted)' }}>{people.length}</span></h2>
+          <h2 className="sa-section-title" style={{ fontSize: 20 }}>Everyone <span className="sa-mono" style={{ fontSize: 15, color: 'var(--muted)' }}>{people.length}</span></h2>
           <input type="search" className="sa-input" style={{ maxWidth: 280 }} aria-label="Search people" placeholder="Search name, email or team…" value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
         <div className="sa-card" style={{ marginTop: 10, padding: '4px 20px' }}>
@@ -363,7 +363,7 @@ function Reactivate() {
   };
   return (
     <section className="sa-card sa-pad" style={{ marginTop: 22 }}>
-      <h2 className="sa-serif" style={{ margin: '0 0 4px', fontSize: 18 }}>Bring someone back</h2>
+      <h2 style={{ margin: '0 0 4px', fontSize: 18 }}>Bring someone back</h2>
       <p className="sa-hint" style={{ margin: '0 0 12px' }}>Reactivate someone who was removed, with their old tasks and history.</p>
       <form onSubmit={(e) => void submit(e)} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
         <label className="visually-hidden" htmlFor="re-email">Email</label>

@@ -10,7 +10,7 @@ import type { GoalWithCycle } from '../goalsModel';
 import { dateLabel } from '../week';
 
 const Sparkle = () => (
-  <svg width="12" height="12" viewBox="0 0 24 24" fill="#CC3D20" aria-hidden="true"><path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z" /></svg>
+  <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" style={{ color: 'var(--accent)' }} aria-hidden="true"><path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2z" /></svg>
 );
 const clock = () => {
   const d = new Date();
@@ -173,7 +173,7 @@ function ReviewItem({ goal, entry, linked, sent, busy, savedAt, onChange, onSave
   return (
     <article className="sa-card sa-review-item" aria-labelledby={`${ids}-h`}>
       <div className="sa-head-row">
-        <h2 id={`${ids}-h`} className="sa-serif">{goal.title}</h2>
+        <h2 id={`${ids}-h`} >{goal.title}</h2>
         <span className="sa-mono" style={{ fontSize: 14, fontWeight: 600 }}>{goal.progressPct}% · {goal.verifiedCount} verified tasks</span>
       </div>
       <p className="sa-hint" style={{ marginTop: 4 }}>

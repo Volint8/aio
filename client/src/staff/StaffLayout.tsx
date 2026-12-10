@@ -18,8 +18,27 @@ const fromLabel = (n: { type: string; sender?: { name: string | null; email: str
   SYSTEM_TYPES.has(n.type) ? 'Apraizal' : n.sender?.name || n.sender?.email || 'Apraizal';
 
 const BellIcon = () => (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#161B22" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z" /><path d="M10 20a2 2 0 0 0 4 0" />
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square" aria-hidden="true">
+    <path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8" /><path d="M10 20a2 2 0 0 0 4 0" />
+  </svg>
+);
+
+/** Navigation icons, drawn as in the design: 1.5px strokes, square caps. */
+const NAV_ICON: Record<string, ReactNode> = {
+  home: <path d="M3 11l9-7 9 7v10h-6v-6H9v6H3z" />,
+  team: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.5-3.5 3.2-6 6.5-6s6 2.5 6.5 6" /><path d="M15.5 4.8a3.5 3.5 0 0 1 0 6.4M18 14.5c2 .8 3.2 2.8 3.5 5.5" /></>,
+  teams: <><path d="M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z" /></>,
+  people: <><circle cx="12" cy="8" r="4" /><path d="M4 21c.6-4 3.9-7 8-7s7.4 3 8 7" /></>,
+  goals: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1" /></>,
+  tasks: <path d="M10 6h11M10 12h11M10 18h11M3 6l1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17" />,
+  appraisals: <><path d="M6 3h9l4 4v14H6z" /><path d="M14 3v5h5M9 13h7M9 17h5" /></>,
+  review: <><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13 7l4 4" /></>,
+  subscription: <><path d="M3 6h18v12H3z" /><path d="M3 10h18M7 15h4" /></>,
+  settings: <><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1" /></>,
+};
+const NavIcon = ({ name }: { name: string }) => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square" aria-hidden="true" className="sa-nav-icon">
+    {NAV_ICON[name]}
   </svg>
 );
 
@@ -128,7 +147,7 @@ function InstallBanner() {
   return (
     <div role="region" aria-label="Install the app" className="sa-card sa-install">
       <span aria-hidden="true" className="sa-install-icon">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#E8836B" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14" /></svg>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square"><path d="M12 3v12M7 10l5 5 5-5M5 21h14" /></svg>
       </span>
       <div className="sa-install-text">
         <p>Install Apraizal on this device</p>
@@ -155,7 +174,7 @@ function useOnline() {
   return online;
 }
 
-/** The "Optimised classic" shell: dark sidebar, top bar with the organisation, bell and avatar. */
+/** The Apraizal shell: a Deep Lagoon sidebar (organisation, navigation, you), and a Mist top bar with the bell. */
 export default function StaffLayout({ children }: { children: ReactNode }) {
   const online = useOnline();
   const { user, logout } = useAuth();
@@ -175,23 +194,23 @@ export default function StaffLayout({ children }: { children: ReactNode }) {
 
   const nav = role === 'admin'
     ? [
-      { to: '/home', label: 'Dashboard', badge: '' },
-      { to: '/team', label: 'Team leads', badge: badge(queueCount) },
-      { to: '/teams', label: 'Teams', badge: '' },
-      { to: '/people', label: 'People', badge: '' },
-      { to: '/goals', label: 'OKRs', badge: '' },
-      { to: '/tasks', label: 'Trackers', badge: '' },
-      { to: '/appraisals', label: 'Appraisals', badge: '' },
-      { to: '/subscription', label: 'Subscription', badge: '' },
-      { to: '/settings', label: 'Settings', badge: '' },
+      { to: '/home', label: 'Dashboard', icon: 'home', badge: '' },
+      { to: '/team', label: 'Team leads', icon: 'team', badge: badge(queueCount) },
+      { to: '/teams', label: 'Teams', icon: 'teams', badge: '' },
+      { to: '/people', label: 'People', icon: 'people', badge: '' },
+      { to: '/goals', label: 'OKRs', icon: 'goals', badge: '' },
+      { to: '/tasks', label: 'Trackers', icon: 'tasks', badge: '' },
+      { to: '/appraisals', label: 'Appraisals', icon: 'appraisals', badge: '' },
+      { to: '/subscription', label: 'Subscription', icon: 'subscription', badge: '' },
+      { to: '/settings', label: 'Settings', icon: 'settings', badge: '' },
     ]
     : [
-      { to: '/home', label: 'Dashboard', badge: '' },
-      ...(role === 'lead' ? [{ to: '/team', label: 'My Team', badge: badge(queueCount) }] : []),
-      { to: '/goals', label: 'OKRs', badge: '' },
-      { to: '/tasks', label: 'Trackers', badge: badge(openCount) },
-      { to: '/review', label: 'Self-review', badge: review === 'open' && role === 'member' ? 'Open' : '' },
-      { to: '/settings', label: 'Settings', badge: '' },
+      { to: '/home', label: 'Dashboard', icon: 'home', badge: '' },
+      ...(role === 'lead' ? [{ to: '/team', label: 'My Team', icon: 'team', badge: badge(queueCount) }] : []),
+      { to: '/goals', label: 'OKRs', icon: 'goals', badge: '' },
+      { to: '/tasks', label: 'Trackers', icon: 'tasks', badge: badge(openCount) },
+      { to: '/review', label: 'Self-review', icon: 'review', badge: review === 'open' && role === 'member' ? 'Open' : '' },
+      { to: '/settings', label: 'Settings', icon: 'settings', badge: '' },
     ];
   const teamsCount = new Set(people.flatMap((p) => p.teamIds)).size;
   const sideInfo = role === 'admin'
@@ -226,21 +245,33 @@ export default function StaffLayout({ children }: { children: ReactNode }) {
         <aside id="sa-side" className={`sa-side${menuOpen ? ' is-open' : ''}`}>
           <div className="sa-brand">
             <Link to="/home" className="sa-brand-link" aria-label="Apraizal dashboard">
-              <img src="/images/image-logo.png" alt="" className="sa-brand-logo" width={32} height={32} />
+              <img src="/images/image-logo.png" alt="" className="sa-brand-logo" width={28} height={28} />
               <span className="sa-brand-name">Apraizal</span>
             </Link>
             <button type="button" className="sa-side-close" aria-label="Close menu" onClick={closeMenu}>×</button>
           </div>
+          <div className="sa-orgcard" title={org?.name}>
+            <span className="sa-orgcard-name">{org?.name}</span>
+            <span className="sa-orgcard-sub">{sideInfo[0]}</span>
+          </div>
           <nav aria-label="Main" className="sa-nav">
             {nav.map((n) => (
               <Link key={n.to} to={n.to} onClick={closeMenu} aria-current={isCurrent(n.to) ? 'page' : undefined}>
+                <NavIcon name={n.icon} />
                 {n.label}
                 {n.badge && n.badge !== '0' && <span className="sa-nav-badge">{n.badge}</span>}
               </Link>
             ))}
           </nav>
           <div className="sa-side-foot">
-            <p>{sideInfo[0]}<br />{sideInfo[1]}<br />{sideInfo[2]}</p>
+            <Link to="/settings" className="sa-me" onClick={closeMenu}>
+              <span className="sa-me-avatar" aria-hidden="true">{initialsOf(displayName)}</span>
+              <span className="sa-me-text">
+                <span className="sa-me-name">{displayName}</span>
+                <span className="sa-me-sub">{sideInfo[1]}</span>
+              </span>
+            </Link>
+            <p className="sa-side-note">{sideInfo[2]}</p>
             <button type="button" className="sa-signout" onClick={signOut}>Sign out</button>
           </div>
         </aside>
@@ -257,7 +288,6 @@ export default function StaffLayout({ children }: { children: ReactNode }) {
             </button>
             <span className="sa-org" title={org?.name}>{org?.name}</span>
             <Notifications />
-            <Link to="/settings" className="sa-avatar" aria-label="Profile and settings">{initialsOf(displayName)}</Link>
           </header>
           {!online && (
             <p className="sa-offline" role="status">You're offline. You can look around, but changes won't save until you're back online.</p>

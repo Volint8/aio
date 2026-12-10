@@ -12,8 +12,8 @@ export default function ReadReviewModal({ person, review, onClose }: { person: P
     ['What I’d do differently', review?.reflection?.differently],
     ['Support I’d like', review?.reflection?.support],
   ].filter((r): r is [string, string] => Boolean(r[1]?.trim()));
-  const rowStyle = { padding: '12px 0', borderBottom: '1px solid #EFEFEA' };
-  const noteStyle = { margin: '6px 0 0', fontSize: 14, lineHeight: 1.55, color: '#3D4450', whiteSpace: 'pre-line' as const };
+  const rowStyle = { padding: '12px 0', borderBottom: '1px solid var(--rule)' };
+  const noteStyle = { margin: '6px 0 0', fontSize: 14, lineHeight: 1.55, color: 'var(--text-2)', whiteSpace: 'pre-line' as const };
   return (
     <Dialog
       title={`${person.first}’s self-review`} onClose={onClose} width={720}
